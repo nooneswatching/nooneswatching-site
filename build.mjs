@@ -228,6 +228,8 @@ const caseStudy = () => `<div class="lb lb--case" id="cs" hidden role="dialog" a
   <div class="lb__bg"></div>
   <div class="cs__scroll" id="cs-scroll">
     <article class="cs__page" id="cs-page">
+      <aside class="cs__side"><p class="cs__count" id="cs-count"></p><div class="cs__strip" id="cs-side" role="list"></div></aside>
+      <div class="cs__main">
       <header class="cs__head">
         <p class="cs__eyebrow" id="cs-eyebrow"></p>
         <h1 class="cs__title" id="cs-title"></h1>
@@ -240,12 +242,13 @@ const caseStudy = () => `<div class="lb lb--case" id="cs" hidden role="dialog" a
         <span class="cs__next-text"><span class="cs__next-label">Next project</span><span class="cs__next-title" id="cs-next-title"></span><span class="cs__next-sub" id="cs-next-sub"></span></span>
         <span class="cs__next-arrow">${I.right}</span>
       </a></footer>
+      </div>
     </article>
   </div>
   <div class="lb__ui">
     <button type="button" class="lb__close glass" id="cs-close" aria-label="Close">${I.close}</button>
     <div class="lb__bottom">
-      <p class="lb__count" id="cs-count"></p>
+      <p class="lb__count" id="cs-count-m"></p>
       <div class="lb__navrow">
         <button type="button" class="lb__marrow glass" id="cs-mprev" aria-label="Previous">${I.chevL}</button>
         <div class="lb__strip" id="cs-strip"><div class="lb__strip-bg"></div><div class="lb__thumbs" id="cs-thumbs" role="list"></div></div>

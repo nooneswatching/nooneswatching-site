@@ -1174,7 +1174,7 @@
   // or a "From <project>" link opens it at the top.
   const cs = (() => {
     const el = $('cs'), scroll = $('cs-scroll'), page = $('cs-page'), list = $('cs-list');
-    const strip = $('cs-strip'), thumbs = $('cs-thumbs'), countEl = $('cs-count');
+    const strip = $('cs-strip'), thumbs = $('cs-thumbs'), side = $('cs-side'), counts = [$('cs-count'), $('cs-count-m')];
     let cur = null;        // { project, n, originTile }
     let scroller = null, lastFocus = null, io = null, raf = 0, closing = 0, zoomRaf = 0;
     const isOpen = () => !el.hidden;
@@ -1209,7 +1209,7 @@
       const rows = [];
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        if (it.full) { rows.push(`<div class="cs__row cs__row--full">${fig(it, `width:calc(84vh * ${it.r.toFixed(4)})`)}</div>`); continue; }
+        if (it.full) { rows.push(`<div class="cs__row cs__row--full">${fig(it)}</div>`); continue; }
         const pair = [it]; if (items[i + 1] && !items[i + 1].full) pair.push(items[++i]);
         // the row's shared ratio: the pieces' own, nudged towards square; panels take it as is
         const own = pair.filter((x) => !x.panel).map((x) => x.r);
@@ -1217,7 +1217,8 @@
         rows.push(`<div class="cs__row cs__row--pair" style="--ar:${ar.toFixed(3)}">${pair.map((x) => fig(x)).join('')}</div>`);
       }
       list.innerHTML = rows.join('');
-      thumbs.innerHTML = p.assets.map((id, i) => { const x = assets[id]; return `<button type="button" class="lb__thumb" data-n="${i + 1}" role="listitem" aria-label="${esc(x.title)} ${i + 1} of ${p.assets.length}">${x.media.thumb ? `<img src="${x.media.thumb}" alt="" draggable="false">` : ''}</button>`; }).join('');
+      thumbs.innerHTML = side.innerHTML = p.assets.map((id, i) => { const x = assets[id]; return `<button type="button" class="lb__thumb" data-n="${i + 1}" role="listitem" aria-label="${esc(x.title)} ${i + 1} of ${p.assets.length}">${x.media.thumb ? `<img src="${x.media.thumb}" alt="" draggable="false">` : ''}</button>`; }).join('');
+      side.scrollTop = 0;
       strip.classList.toggle('is-scrollable', thumbs.scrollWidth > thumbs.clientWidth + 1);
       const next = projects[(projects.indexOf(p) + 1) % projects.length], c = assets[next.cover];
       const link = $('cs-next-link');
@@ -1253,10 +1254,19 @@
       if (n === cur.n) return;
       cur.n = n;
       const N = p.assets.length, shown = Math.max(1, n);   // above the first piece the header counts as piece 1
-      countEl.textContent = `${shown} / ${N}`;
-      for (const t of thumbs.children) { const on = +t.dataset.n === shown; t.classList.toggle('is-active', on); if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); }
-      const active = thumbs.querySelector('.is-active');
-      if (active) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      for (const c of counts) c.textContent = `${shown} / ${N}`;
+      for (const box of [thumbs, side]) {
+        for (const t of box.children) { const on = +t.dataset.n === shown; t.classList.toggle('is-active', on); if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); }
+        const active = box.querySelector('.is-active');
+        if (!active) continue;
+        // keep the active thumb in its strip's view without touching the page scroll
+        const vertical = box === side, size = vertical ? box.clientHeight : box.clientWidth, pos = vertical ? active.offsetTop : active.offsetLeft, len = vertical ? active.offsetHeight : active.offsetWidth;
+        const cur = vertical ? box.scrollTop : box.scrollLeft;
+        let to = cur;
+        if (vertical) { if (pos < cur + 8) to = pos - 8; else if (pos + len > cur + size - 32) to = pos + len - size + 32; }
+        else to = pos + len / 2 - size / 2;
+        if (to !== cur) box.scrollTo({ [vertical ? 'top' : 'left']: to, behavior: reduced ? 'auto' : 'smooth' });
+      }
       state.open = { id: p.assets[shown - 1], project: p.id };
       push(true);
     }
@@ -1350,7 +1360,7 @@
     $('cs-close').addEventListener('click', () => close());
     $('cs-mprev').addEventListener('click', () => step(-1));
     $('cs-mnext').addEventListener('click', () => step(1));
-    thumbs.addEventListener('click', (e) => { const t = e.target.closest('[data-n]'); if (t) go(yOf(+t.dataset.n)); });
+    for (const box of [thumbs, side]) box.addEventListener('click', (e) => { const t = e.target.closest('[data-n]'); if (t) go(yOf(+t.dataset.n)); });
     thumbs.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && thumbs.scrollWidth > thumbs.clientWidth) { thumbs.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     $('cs-next-link').addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
