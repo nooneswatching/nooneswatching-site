@@ -10,6 +10,7 @@ on behaviour. The v1 code (1:1 Framer rebuild) is in git history before commit "
 ## Stack
 Plain HTML/CSS/JS. No framework, no npm dependencies (Lenis vendored). `build.mjs`
 renders one shell page per route from `src/work.mjs` + `src/content.mjs` into `dist/`.
+The one server-side piece is `api/layout.js` (this branch), the layout tool's Vercel function.
 Node 18+. `scripts/media.mjs` needs ffmpeg/ffprobe (local only; outputs are committed).
 
 ## Commands
@@ -127,8 +128,18 @@ the page. The lightbox code is untouched, so the two can be compared by flipping
 router.
 
 ### Layout tool
-`npm run dev`, then http://localhost:3000/__layout (scripts/layout-tool.html, served by
-scripts/serve.mjs, never built into dist/; reads and writes through scripts/layout-store.mjs).
+http://localhost:3000/__layout after `npm run dev`, or `/__layout` on any preview deployment of
+the branch (never production: build.mjs skips it there and api/layout.js refuses). The page is
+scripts/layout-tool.html; scripts/layout-store.mjs holds the logic, as pure functions over
+file contents (`catalogueFrom`, `applySave`) plus disk wrappers for the dev server. On the
+web, api/layout.js (a Vercel function; vercel.json rewrites `/__layout/data|status|save` to
+it) reads work.mjs, the manifest and the asset folders from the deployment's branch on
+GitHub and writes a save back as a commit of src/work.mjs on that branch, so Vercel rebuilds
+the preview; the tool polls `/__layout/status` until the deployed commit is the branch head.
+It needs two Vercel env vars (Preview): `LAYOUT_GITHUB_TOKEN`, a fine-grained token with
+Contents read and write on the repo, and `LAYOUT_PASSWORD`, which the page asks for on the
+first save and keeps in localStorage. Use the branch alias (`*-git-<branch>-*.vercel.app`),
+not a per-deployment URL, or the preview never catches up.
 One list per project: its pieces in order (drag to reorder, title, caption, cover, remove:
 a removed piece becomes a single with the project's client, year and disciplines), and
 for each piece four icons: Full (a row of its own), Half (two share a row), Inset (sits
@@ -136,7 +147,9 @@ contained on a colour, with a colour field) and Join (same panel as the piece ab
 the Pixel-style phone rows). Singles and media files nothing refers to can be added from
 the drawers below the list. The preview is the real page (it re-lays itself out on a
 `cs-layout` postMessage). Save rewrites that project's `assets`, `cover` and `layout` in
-work.mjs, moves singles in or out, runs media.mjs for new files, and rebuilds. Sizes in a
+work.mjs and moves singles in or out; locally it also runs media.mjs for new files and
+rebuilds. On the web a new file without manifest sizes still needs `npm run media` locally
+(the drawer says so). Sizes in a
 saved layout are kept when a piece's mode is unchanged; new insets get v1's shares (phones
 41% of the panel, wide pieces 75% or 60%, the rest 55% or 45%). Colours matching a constant
 (DARK, GOTCHA, GREY, TEAL, DJ) come out as that constant. Pieces are one line each in

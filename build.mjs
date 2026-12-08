@@ -339,4 +339,7 @@ const ver = (url) => {
 const versioned = (html) => html.replace(/\/(?:assets\/[^"'\s)<\\?]+|styles\.css|main\.js)(?=["'\s)<?])/g, (m) => ver(m));
 for (const [f, html] of Object.entries(out)) writeFileSync(`${OUT}/${f}`, versioned(html));
 copyDir('static', OUT);
+// The layout tool (this branch): built into previews, never into production, where there is
+// nothing for it to commit to. Saves go through api/layout.js (vercel.json rewrites /__layout/*).
+if (process.env.VERCEL_ENV !== 'production') writeFileSync(`${OUT}/__layout.html`, readFileSync('scripts/layout-tool.html'));
 console.log(`Built ${Object.keys(out).length} pages -> ${OUT}/ (${assets.length} pieces, ${projects.length} projects)`);
