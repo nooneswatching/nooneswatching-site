@@ -24,12 +24,13 @@ const GOTCHA = '#e3e8e8', DARK = '#1e1e1e';
 // data so each page lays out as on nooneswatching.me. Sizes are the v1 design sizes
 // (1047 wide, pairs 519) and only set ratios. A project without `layout` is laid out by
 // rule (main.js); pieces a layout leaves out follow its rows, by rule.
-//   F(item, w, h)  full row       R(a, b, w, h)  two cells (b may be omitted: one half cell)
+//   F(item, w, h, crop)  full row; a plain piece keeps its own ratio unless crop is true, then
+//                        it is cropped to w/h   R(a, b, w, h)  two cells (b may be omitted: one half cell)
 //   P(bg, w, h, kids, gap)  a coloured panel with centred kids   K(id, w, h, radius)
 const K = (id, w, h, br = 0) => ({ id, w, h, br });
 const P = (bg, w, h, kids, gap = 0) => ({ panel: { bg, w, h, kids, gap } });
 const cell = (x) => (typeof x === 'string' ? { id: x } : x);
-const F = (item, w = 1047, h = 589) => ({ cells: [cell(item)], w, h });
+const F = (item, w = 1047, h = 589, crop = false) => ({ cells: [cell(item)], w, h, ...(crop ? { crop: true } : {}) });
 const R = (a, b, w = 519, h = 520) => ({ cells: [a, b].filter(Boolean).map(cell), w, h });
 const GREY = 'rgb(188, 187, 187)', TEAL = 'rgb(62, 81, 81)', DJ = 'rgb(240, 240, 240)';
 
@@ -58,8 +59,8 @@ export const projects = [
       [img('v4-ga-nexus-2'), 'Key visual', 'General availability'],
       [vid('v4-ga-nexus-3'), 'Social cut', 'General availability'],
       [img('v4-ga-nexus-4'), 'Key visual', 'General availability'],
-      [vid('v4-ga-nexus-5'), 'Social cut', 'General availability'],
       [todo('v4-ga-icons', 'Feature icons'), 'Feature icons', 'Placeholder'],
+      [vid('v4-ga-nexus-5'), 'Social cut', 'General availability'],
     ],
     cover: 'NrgZyZG6NLIHqHlORxSRzR3YMk',
     layout: [   // v1 paired 'Transform the way you work' with Emission, now a single; the GA pieces were not on the v1 page
@@ -69,9 +70,9 @@ export const projects = [
       R('WTRUmoXUsVHk8ohzVUuuYeujkc'),
       F('N17RmpBsmkXpKM5Fyo19h14nxfw'), F('qFAIiJLKPaizm4Sfqt6i31ZIoQ'), F('BXnRh1hjjnrgViBLZBWkL6I24'), F('NrgZyZG6NLIHqHlORxSRzR3YMk'),
       R('v4-ga-nexus-1', 'v4-ga-nexus-2'),
-      F('v4-ga-nexus-3', 1047, 716),
+      F('v4-ga-nexus-3', 1047, 716, true),
       R('v4-ga-nexus-4', 'v4-ga-icons'),
-      F('v4-ga-nexus-5'),
+      F('v4-ga-nexus-5', 1047, 589, true),
     ],
   },
   {
@@ -90,7 +91,7 @@ export const projects = [
     ],
     cover: 'yjQ517lBVN7Pxb7JfMxxQXYo',
     layout: [
-      F('yjQ517lBVN7Pxb7JfMxxQXYo', 1047, 785),
+      F('yjQ517lBVN7Pxb7JfMxxQXYo', 1047, 785, true),
       F('49f2KAftqSCCVGB59I63C2Icm8Q'),
       R('brand-refresh-guidelines', 'brand-refresh-type'),
       R('brand-refresh-library', 'brand-refresh-social'),
@@ -122,8 +123,8 @@ export const projects = [
     assets: [
       [vid('csc-film'), 'Concept film', 'Hero film'],
       [img('RyYDr22b993wvQDtrVSQ2ZUUwM'), 'Pipeline', 'Styleframe'],
-      [todo('csc-storyboard', 'Storyboards'), 'Storyboards', 'Placeholder'],
       [todo('csc-styleframes', 'Styleframes'), 'Styleframes', 'Placeholder'],
+      [todo('csc-storyboard', 'Storyboards'), 'Storyboards', 'Placeholder'],
     ],
     cover: 'RyYDr22b993wvQDtrVSQ2ZUUwM',
     layout: [

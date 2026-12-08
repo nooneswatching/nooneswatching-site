@@ -1214,7 +1214,7 @@
       const rows = [], placed = new Set();
       for (const row of p.layout || []) {
         const pair = row.cells.length > 1 || row.w < 1000;
-        rows.push(`<div class="cs__row cs__row--${pair ? 'pair' : 'full'}">${row.cells.map((c) => { if (c.panel) { c.panel.kids.forEach((k) => placed.add(k.id)); return panelCell(c.panel); } placed.add(c.id); return piece(c.id, { ar: pair ? `${row.w}/${row.h}` : null }); }).join('')}</div>`);
+        rows.push(`<div class="cs__row cs__row--${pair ? 'pair' : 'full'}">${row.cells.map((c) => { if (c.panel) { c.panel.kids.forEach((k) => placed.add(k.id)); return panelCell(c.panel); } placed.add(c.id); return piece(c.id, { ar: pair || row.crop ? `${row.w}/${row.h}` : null }); }).join('')}</div>`);
       }
       const items = p.assets.filter((id) => !placed.has(id)).map((id) => {
         const m = assets[id].media, w = m.width || 1600, h = m.height || 1200, r = w / h;
