@@ -62,12 +62,16 @@ export const projects = [
       [todo('v4-ga-icons', 'Feature icons'), 'Feature icons', 'Placeholder'],
     ],
     cover: 'NrgZyZG6NLIHqHlORxSRzR3YMk',
-    layout: [   // v1 paired 'Transform the way you work' with Emission, now a single; the GA pieces follow by rule
+    layout: [   // v1 paired 'Transform the way you work' with Emission, now a single; the GA pieces were not on the v1 page
       F('TRtOmT0pv2uSgeIkGT8DtwLgg'), F('XBj04ZZJLKpNAn7zKkOj6qMdJ7c'),
       R('sazRSQbqOAyaaJwc5pMlaKB3lM', '6pVYHb0zS3iUAjlFo17AIA7ZVQ'),
       F('L8VBpluwqGIBPvSgmzbVPHf2dw'), F('Tb5t9phKUgNCJF0wrpjnnM37QM', 1047, 713),
       R('WTRUmoXUsVHk8ohzVUuuYeujkc'),
       F('N17RmpBsmkXpKM5Fyo19h14nxfw'), F('qFAIiJLKPaizm4Sfqt6i31ZIoQ'), F('BXnRh1hjjnrgViBLZBWkL6I24'), F('NrgZyZG6NLIHqHlORxSRzR3YMk'),
+      R('v4-ga-nexus-1', 'v4-ga-nexus-2'),
+      F('v4-ga-nexus-3', 1047, 716),
+      R('v4-ga-nexus-4', 'v4-ga-icons'),
+      F('v4-ga-nexus-5'),
     ],
   },
   {
