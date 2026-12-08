@@ -4,6 +4,25 @@ Josh Newton's portfolio. Migrated off Framer to a static site hosted on Vercel.
 The first commit (38499e1) is the untouched 1:1 recreation of the Framer site; the
 commit after it adds Framer's animations. A redesign is planned next.
 
+## This branch: case studies open in place (claude/peaceful-gates-agmd74)
+An experiment to evaluate against main on its own Vercel preview. Instead of a separate
+case study page with a sticky info column, a project opens as a full-width, scrollable
+layer over the feed (modelled on benbarry.com: the grid stays where it was, the URL
+becomes /projects/<slug>, Back / Escape / Close return you to the exact spot).
+- Feed tiles tagged `{ project: slug }` in src/data.mjs become links with a hover chip
+  (always shown on touch). Only the two Frame.io V4 tiles are tagged so far; the C2C
+  video is Frame.io too but not part of that case study, and the rest of the feed has
+  no case study. Project cards, menu rows and the dock arrows open the same layer.
+- `/projects/<slug>` is the home page (feed view) with the layer already open, so one
+  template serves direct visits, crawlers and the fetch main.js does on click (it lifts
+  `article.case` out of that page and caches it; hover prefetches).
+- Layer: `.layer` fixed over the page, its own scrollbar (`data-lenis-prevent`) with a
+  second Lenis inside it while the page Lenis is stopped; page videos are held while it
+  is open. Case layout: header in the intro's column, full-width media rows with the
+  feed's 8px gutters, then a "Next project" row. Dock swaps to ← Close → while open.
+- History: opening from the page pushes `{case, view, pushed:true}`, prev/next replace,
+  Close calls back(); a direct visit has `pushed:false` so Close rewrites the URL to `/`.
+
 ## Stack
 Plain HTML/CSS/JS. No framework, no npm dependencies (Lenis is vendored as a single
 minified file). `build.mjs` (~200 lines of Node) renders pages from `src/data.mjs` into
@@ -23,14 +42,16 @@ minified file). `build.mjs` (~200 lines of Node) renders pages from `src/data.mj
 - `src/data.mjs`: ALL content. Site meta, socials, the one intro, feed rows, project cards,
   case studies (order = prev/next order in the dock), menu items. Edit content here, not
   in templates.
-- `build.mjs`: templates (nav, menu overlay, intro, home with both grids, case study, dock).
+- `build.mjs`: templates (nav, menu overlay, intro, home with both grids, case study
+  article, the case layer, both docks).
   Feed and Projects are ONE page: `home(view)` renders the intro plus both grids, and
   `index.html` / `Projects.html` differ only in which grid starts visible (`data-view`)
   and which dock tab is active. main.js toggles them in place and pushes `/` or
   `/Projects` into history, so both URLs still work, deep-link and crawl.
 - `static/styles.css`: all styles. `static/main.js`: menu, video autoplay-in-view, feed
   flipbook slideshow (hard cut every 500ms), appear effects, Lottie init (lottie_light
-  from cdnjs). main.js is loaded `defer` BEFORE the Lottie script (which is `async`),
+  from cdnjs), the case layer (open / close / prev / next / history). `enhance(root)`
+  wires appear, video and Lottie for the page and again for each fetched case. main.js is loaded `defer` BEFORE the Lottie script (which is `async`),
   otherwise every behaviour waits on the CDN download.
 - `static/assets/{img,video,fonts,lottie}`: self-hosted media, ~164 MB, committed to git.
   Files are named by their original Framer asset id.

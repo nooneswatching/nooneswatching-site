@@ -27,6 +27,8 @@ const svg = (name, o = {}) => ({ t: 'svg', name, ...o });
 const panel = (bg, w, h, children, gap = 0) => ({ t: 'panel', bg, w, h, children, gap });
 const kid = (item, w, h, br = 0) => ({ item, w, h, br });
 
+// Tag a feed item with `{ project: slug }` and its tile opens that case study in
+// place (full-width, scrollable, over the feed). Items without a project are inert.
 // Row builders. ar = [w, h] design size of each tile in the row.
 const full = (item, w, h) => ({ kind: 'full', items: [item], ar: [w, h] });
 const pair = (a, b, w, h, o = {}) => ({ kind: 'pair', items: [a, b], ar: [w, h], ...o });
@@ -39,9 +41,9 @@ export const feed = {
     pair(img('RyYDr22b993wvQDtrVSQ2ZUUwM'), img('rth5S3qyFzyLC2STRyEg8VXv5I'), 1, 1),
     full(vid('DihN8WM6ijEaIioQ4I9Co4Hhmbo'), 1409, 793),
     pair(vid('rS6lifEzk8uyPeE4EMyFnCvs2w'), img('jRfDoa6pRhTSON0gSuYkR6ghvUY'), 1, 1),
-    full(img('55U1BHHhAm8Ic4KcXOyhvMFY1U', 'png'), 1409, 793),
+    full(img('55U1BHHhAm8Ic4KcXOyhvMFY1U', 'png', { project: 'frame-v4' }), 1409, 793),
     pair(img('M0lvLJ0AvOs8gE6a5oxgxxvrBw'), img('t0OElSJx1OCMgSgTHxD74zYvOCM'), 1, 1),
-    full(vid('IiMO3KJu6BJ28LwytZtjyk2jIU'), 1409, 793),
+    full(vid('IiMO3KJu6BJ28LwytZtjyk2jIU', { project: 'frame-v4' }), 1409, 793),
     pair(img('yjQ517lBVN7Pxb7JfMxxQXYo'), vid('u5V4ZISwo3kPWhGBjv0ya6Nlk'), 1, 1),
   ],
 };

@@ -88,6 +88,14 @@ img, video { display: block; }
 .row { display: grid; grid-template-columns: 1fr; gap: var(--gutter); }
 .row--mpair { grid-template-columns: 1fr 1fr; }
 .tile { position: relative; overflow: hidden; border-radius: 4px; }
+/* a tile that belongs to a project: opens its case study in place; tag chip on hover (always on touch) */
+.tile--link { display: block; cursor: pointer; }
+.tile--link > img, .tile--link > video { transition: opacity .3s ease; }
+.tile--link:hover > img, .tile--link:hover > video { opacity: .85; }
+.tile__tag { position: absolute; z-index: 1; left: 12px; bottom: 12px; background: #fff; box-shadow: none; opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
+.tile__tag span { color: var(--muted); margin-left: 4px; }
+.tile--link:hover .tile__tag, .tile--link:focus-visible .tile__tag { opacity: 1; transform: none; }
+@media (hover: none) { .tile__tag { opacity: 1; transform: none; } }
 .tile > img, .tile > video, .kid > img, .kid > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 img[data-fit="fill"] { object-fit: fill !important; }
 .panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -114,21 +122,40 @@ img[data-fit="fill"] { object-fit: fill !important; }
 .card__img > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .card:hover .card__img { opacity: .75; }
 
-/* ---- case study ------------------------------------------------------ */
-.case__info { padding: 80px 24px 0; }
-.case__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+/* ---- case study layer ------------------------------------------------
+   A case study opens in a fixed, scrollable layer over the feed, so the page
+   underneath (scroll position, view, menu) stays exactly where it was. The layer
+   rises in 350ms and fades out 250ms. Its own scrollbar: data-lenis-prevent, and
+   main.js runs a second Lenis inside it while the page one is stopped. */
+.layer { position: fixed; inset: 0; z-index: 7; background: #fff; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; opacity: 0; transform: translateY(24px); transition: opacity .3s var(--ease-rows), transform .35s var(--ease-rows); }
+.layer[hidden] { display: block; visibility: hidden; pointer-events: none; }
+.layer.is-open { opacity: 1; transform: none; }
+.layer.is-closing { opacity: 0; transform: translateY(12px); transition: opacity .25s linear, transform .25s ease-in; }
+html.case-open, html.case-open body { overflow: hidden; }
+
+.case__head { padding: 136px 16px 64px; }
+.case__text { max-width: 540px; }
+.case__title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .case__title { font-weight: 500; font-size: 16px; line-height: 19.2px; }
 .case__sub { margin-top: 4px; color: var(--muted); }
-.case__head .pill { margin-top: 0; }
 .case__desc { margin-top: 48px; line-height: 24px; }
 .case__meta { margin-top: 56px; display: flex; flex-direction: column; gap: 16px; font-size: 14px; line-height: 16.8px; }
 .case__meta div { display: flex; justify-content: space-between; gap: 10px; }
 .case__meta dt { color: var(--muted); }
 .case__meta dd { font-weight: 500; text-align: right; }
-.case__media { margin-top: 82px; padding: 0 var(--gutter) var(--gutter); }
+.case__media { padding: 0 var(--gutter) var(--gutter); }
+
+/* next project: the same row style as the menu, under the last tile */
+.case__next { padding: 64px 16px 128px; }
+.case__next a { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 24px 0 10px; border-top: 1px solid var(--line); }
+.case__next-label { display: block; font-weight: 500; color: var(--muted); margin-bottom: 10px; }
+.case__next-name { display: inline-flex; align-items: center; font-size: 32px; line-height: 38.4px; color: var(--ink); }
+.case__next a:hover .menu__arrow, .case__next a:focus-visible .menu__arrow { opacity: 1; transform: none; }
 
 /* ---- bottom dock ----------------------------------------------------- */
 .dock { position: fixed; z-index: 8; left: 50%; bottom: 20px; transform: translateX(-50%); }
+.dock[hidden] { display: none; }
+.dock.is-entering .dock__inner { animation: rise .3s var(--ease-rows) both; --rise: 8px; }
 .dock__inner { display: flex; align-items: center; padding: 6px; background: var(--dock); border-radius: 37px; }
 .dock a { position: relative; z-index: 1; display: block; padding: 6px 9px; border-radius: 42px; font-weight: 500; font-size: 12px; line-height: 15.6px; color: var(--dock-ink); white-space: nowrap; transition: color .3s var(--ease-pill), opacity .3s; }
 .dock a:not(.is-active):hover { opacity: .8; }
@@ -162,6 +189,8 @@ html.lenis, html.lenis body { height: auto; }
   .js [data-appear] { opacity: 1; transform: none; transition: none; }
   .menu.is-open .menu__eyebrow, .menu.is-open .menu__list li, .menu.is-open .socials li { animation: none; }
   .dock__pill, .dock a { transition: none; }
+  .layer, .layer.is-closing { transition: none; transform: none; }
+  .dock.is-entering .dock__inner { animation: none; }
 }
 
 /* ---- tablet + desktop (Framer breakpoints: 810 / 1200) --------------- */
@@ -170,13 +199,10 @@ html.lenis, html.lenis body { height: auto; }
   .row--pair { grid-template-columns: 1fr 1fr; }
   .cards { grid-template-columns: 1fr 1fr; }
   .menu__inner { padding: 179px 24px 120px calc(50% + 24.5px); }
-  .case { display: grid; grid-template-columns: 259px 1fr; column-gap: 26px; padding-left: 24px; align-items: start; }
-  .case__info { padding: 0; position: sticky; top: 0; }
-  .case__sticky { padding-top: 80px; }
-  .case__media { margin-top: 0; padding: 64px var(--gutter) var(--gutter) 0; }
+  .case__head { padding: 160px 16px 80px calc(50% + 4.5px); }
+  .case__next { padding-left: calc(50% + 4.5px); }
 }
 
 @media (min-width: 1200px) {
   .intro { height: 540px; }
-  .case { grid-template-columns: 320px 1fr; }
 }
