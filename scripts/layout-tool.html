@@ -5,12 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects · NO/ONES/WATCHING</title>
 <style>
-  /* The layout tool, at /__layout: on the dev server (scripts/serve.mjs) and on preview
-     deployments (build.mjs copies it, api/layout.js answers). One list per project: its
-     pieces in order (drag to reorder, title, caption, cover, remove), each with its layout
-     (full, half, inset, join) and, for insets, a background colour. Singles and unused files
-     can be added. The preview is the real page. Save writes src/work.mjs
-     (scripts/layout-store.mjs): on disk locally, as a commit on the branch on the web. */
+  /* Dev tool, served by scripts/serve.mjs at /__layout. One list per project: its pieces in
+     order (drag to reorder, title, caption, cover, remove), each with its layout (full, half,
+     inset, join) and, for insets, a background colour. Singles and unused files can be added.
+     The preview is the real page. Save writes src/work.mjs (scripts/layout-store.mjs). */
   :root { color-scheme: dark; --bg: #0b0b0c; --panel: #141416; --line: rgba(255,255,255,.08); --ink: #fff; --ink2: rgba(255,255,255,.5); --ink3: rgba(255,255,255,.28); --acc: #8ab4ff; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -86,7 +84,6 @@
 <div class="top">
   <strong>Projects</strong>
   <select id="project"></select>
-  <span class="status" id="where"></span>
   <span class="grow"></span>
   <span class="status" id="status"></span>
   <button id="code" class="quiet">Code</button>
@@ -120,9 +117,6 @@
   const FULL = [1047, 589], PAIR = [519, 520], FULL_PANEL = [1047, 708];
 
   const data = await (await fetch('/__layout/data')).json();
-  if (data.error) { document.body.innerHTML = `<p style="padding:24px">${esc(data.error)}</p>`; return; }
-  const web = data.mode === 'web';
-  if (web) { $('where').textContent = `${data.branch} · saves commit to GitHub`; document.querySelector('.note').textContent = 'The real page, live. Save commits to the branch and the preview rebuilds.'; }
   const assets = Object.fromEntries(data.assets.map((a) => [a.id, a]));
   const projects = data.projects;
   let unused = data.unused;
@@ -226,7 +220,7 @@
     $('singles').innerHTML = singles.map((a) => `<div class="card" data-add="${a.id}">${thumb(a.id)}<div class="cap"><b>${esc(a.title)}</b>${esc(a.client)} · ${a.year}${a.projectId ? ` · from ${esc((projects.find((p) => p.id === a.projectId) || {}).title || a.projectId)}` : ''}</div></div>`).join('') || '<p class="empty">No singles left.</p>';
     const files = unused.filter((u) => !inList(u.id));
     $('filesCount').textContent = files.length;
-    $('files').innerHTML = files.map((u) => `<div class="card" data-add="${u.id}">${thumb(u.id)}<div class="cap"><b>${esc(u.id)}</b>${u.type} · ${u.ext}${u.width ? ` · ${u.width}×${u.height}` : ''}${u.needsMedia ? `<br>${web ? 'no thumbnail yet: run npm run media locally and commit' : 'npm run media runs on save'}` : ''}</div></div>`).join('') || '<p class="empty">Every file in static/assets is in use.</p>';
+    $('files').innerHTML = files.map((u) => `<div class="card" data-add="${u.id}">${thumb(u.id)}<div class="cap"><b>${esc(u.id)}</b>${u.type} · ${u.ext}${u.width ? ` · ${u.width}×${u.height}` : ''}</div></div>`).join('') || '<p class="empty">Every file in static/assets is in use.</p>';
     preview();
   }
   let previewT = 0;
@@ -302,17 +296,8 @@
   $('save').addEventListener('click', async () => {
     if (!pieces.length) return status('A project needs at least one piece', true);
     status('Saving…');
-    const body = JSON.stringify({ project: project.id, pieces: pieces.map(({ id, title, caption }) => ({ id, title, caption })), cover, layout: code(), removed });
-    let out;
-    for (;;) {
-      // on the web a save is a commit, so it asks for the password once (kept in this browser)
-      let key = web ? localStorage.getItem('layoutKey') : null;
-      if (web && !key) { key = prompt('Password for saving (LAYOUT_PASSWORD in Vercel)'); if (!key) return status('Not saved'); localStorage.setItem('layoutKey', key); }
-      const r = await fetch('/__layout/save', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(web ? { 'x-layout-key': key } : {}) }, body });
-      out = await r.json().catch(() => ({ error: `${r.status} ${r.statusText}` }));
-      if (r.status === 401) { localStorage.removeItem('layoutKey'); status(out.error, true); continue; }
-      break;
-    }
+    const r = await fetch('/__layout/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: project.id, pieces: pieces.map(({ id, title, caption }) => ({ id, title, caption })), cover, layout: code(), removed }) });
+    const out = await r.json();
     if (out.error) return status(out.error, true);
     // start again from what the file now holds
     const fresh = await (await fetch('/__layout/data')).json();
@@ -320,18 +305,7 @@
     data.assets = fresh.assets; data.assetsBuilt = builtSet(fresh.assets);
     projects.splice(0, projects.length, ...fresh.projects); unused = fresh.unused;
     load(project.id);
-    if (!web) return status(`Saved${out.mediaNote ? `. ${out.mediaNote}` : ''}`, !!out.mediaNote);
-    if (out.unchanged) return status('Nothing to commit');
-    // the preview page is the old build until Vercel has deployed the commit
-    status(`Committed ${out.commit.slice(0, 7)}. Waiting for the preview to rebuild…`);
-    const t0 = Date.now();
-    while (Date.now() - t0 < 10 * 60e3) {
-      await new Promise((ok) => setTimeout(ok, 10e3));
-      const st = await (await fetch('/__layout/status')).json().catch(() => ({}));
-      if (st.deployed && st.head && st.deployed === st.head) { $('frame').src = `/work/${project.slug}?t=${Date.now()}`; return status(`Saved and deployed${out.mediaNote ? `. ${out.mediaNote}` : ''}`, !!out.mediaNote); }
-      if (st.head && st.head !== out.commit) return status(`Committed ${out.commit.slice(0, 7)}; a newer commit is on the branch, reload when the preview has built`);
-    }
-    status(`Committed ${out.commit.slice(0, 7)}; the preview has not rebuilt yet, reload later`);
+    status(`Saved${out.mediaNote ? `. ${out.mediaNote}` : ''}`, !!out.mediaNote);
   });
   addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
   const fit = () => { const box = $('frame').parentElement, s = box.clientWidth / 1280; $('frame').style.transform = `scale(${s})`; $('frame').style.height = `${box.clientHeight / s}px`; };

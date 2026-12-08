@@ -53,18 +53,6 @@
   ],
   "rewrites": [
     {
-      "source": "/__layout/data",
-      "destination": "/api/layout?op=data"
-    },
-    {
-      "source": "/__layout/status",
-      "destination": "/api/layout?op=status"
-    },
-    {
-      "source": "/__layout/save",
-      "destination": "/api/layout?op=save"
-    },
-    {
       "source": "/work/:slug/:n(\\d+)",
       "destination": "/work/:slug"
     }
