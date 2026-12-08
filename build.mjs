@@ -228,14 +228,15 @@ const caseStudy = () => `<div class="lb lb--case" id="cs" hidden role="dialog" a
   <div class="lb__bg"></div>
   <div class="cs__scroll" id="cs-scroll">
     <article class="cs__page" id="cs-page">
-      <aside class="cs__side"><p class="cs__count" id="cs-count"></p><div class="cs__strip" id="cs-side" role="list"></div></aside>
-      <div class="cs__main">
       <header class="cs__head">
         <p class="cs__eyebrow" id="cs-eyebrow"></p>
         <h1 class="cs__title" id="cs-title"></h1>
         <p class="cs__desc" id="cs-desc"></p>
         <dl class="cs__meta" id="cs-meta"></dl>
       </header>
+      <div class="cs__body">
+      <aside class="cs__side"><p class="cs__count" id="cs-count"></p><div class="cs__strip" id="cs-side" role="list"></div></aside>
+      <div class="cs__main">
       <div class="cs__list" id="cs-list"></div>
       <footer class="cs__next"><a href="/" id="cs-next-link" data-project="">
         <span class="cs__next-thumb"><img id="cs-next-thumb" alt=""></span>

@@ -113,9 +113,11 @@ sit contained in a grey panel (`--cs-panel`). Pairs stack on phones. A pair's ce
 panel's kids share a row: its first piece stands for it in the count, the strip and the URL,
 and left/right step by row. Where v1 paired a piece with one not in this set (Frame.io's
 Emission, Pixel's Lottie, Gotcha's icon sheet) the piece sits alone in a half cell.
-The page is full browser width: a sticky column of 90px thumbs on the left (count above,
-inactive thumbs at 25%, like in-house.framer.website) and the content beside it; phones
-drop the column and keep the lightbox-style bottom bar (count, arrows, strip). Singles still open the lightbox; its "From <project> ↗" link opens the case
+The page is full browser width: the header spans the top, then a column of 90px thumbs on
+the left (count above, inactive thumbs at 25%, like in-house.framer.website) beside the
+rows; the column is sticky, so it locks to the top of the browser once the header has
+scrolled out. Phones drop the column and keep the lightbox-style bottom bar (count,
+arrows, strip). Singles still open the lightbox; its "From <project> ↗" link opens the case
 study. Covers, first pieces, Index rows and the From link open the page at its head; any
 other piece opens it scrolled to that piece. The piece under a line 38% down the viewport
 drives the count, the active thumb and the URL (`/work/<project>/<n>`, replaceState).
