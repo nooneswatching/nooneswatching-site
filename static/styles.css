@@ -448,35 +448,35 @@ body:not([data-view="grid"]) .dock { opacity: 0; pointer-events: none; }
    its own ratio, the next project. The page rises in; the canvas zooms behind it. */
 .cs__scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .cs__scroll::-webkit-scrollbar { display: none; }
-.cs__page { position: relative; display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 60px; padding: 24px 24px 160px; }   /* full browser: strip column + content, like in-house */
-.cs__side { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 48px); padding-top: 4px; }
+.cs__page { position: relative; display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 32px; padding: 16px 16px 120px; }   /* full browser: strip column + content, like in-house */
+.cs__side { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 32px); padding-top: 4px; }
 .cs__count { font-size: 12px; line-height: 1.2; color: var(--ink-45); font-variant-numeric: tabular-nums; }
-.cs__strip { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; min-height: 0; padding-bottom: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+.cs__strip { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; scrollbar-width: none; min-height: 0; padding-bottom: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
 .cs__strip::-webkit-scrollbar { display: none; }
 .cs__strip .lb__thumb { width: 90px; height: 60px; border-radius: 5px; opacity: .25; flex: none; transform: none; }
 .cs__strip .lb__thumb.is-active { opacity: 1; }
 @media (hover: hover) { .cs__strip .lb__thumb:hover { opacity: .7; } .cs__strip .lb__thumb.is-active:hover { opacity: 1; } }
-.cs__main { min-width: 0; padding-top: 72px; }
+.cs__main { min-width: 0; padding-top: 64px; }
 .lb--case .lb__bottom { display: none; }   /* the strip lives in the side column; phones get the bottom bar back */
 .cs__page.is-entering { animation: cs-in .45s var(--ease-out) both; }
 @keyframes cs-in { from { opacity: 0; transform: translateY(24px); } }
 .lb--case.is-closing { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
 .lb--case .lb__arrow { display: none; }
-.cs__head { max-width: 760px; margin-bottom: 72px; }
+.cs__head { max-width: 760px; margin-bottom: 48px; }
 .cs__eyebrow { font-size: 14px; line-height: 1.2; color: var(--ink-50); margin-bottom: 14px; }
 .cs__title { font-weight: inherit; font-size: 56px; line-height: 1.08; letter-spacing: -.03em; }
 .cs__desc { margin-top: 28px; font-size: 20px; line-height: 30px; color: var(--ink-75); }
 .cs__meta { display: flex; flex-wrap: wrap; gap: 12px 48px; margin-top: 32px; font-size: 14px; line-height: 1.2; }
 .cs__meta div { display: flex; flex-direction: column; gap: 5px; }
 .cs__meta dt { font-size: 12px; color: var(--ink-45); }
-.cs__list { display: flex; flex-direction: column; gap: 40px; }
+.cs__list { display: flex; flex-direction: column; gap: 16px; }
 /* Rows like the old project pages: a wide piece (ratio 1.5 and up) takes the row, squarer
    pieces go two to a row at one shared ratio. Small pieces, phone-shaped pieces and any
    with a `bg` sit contained in a panel instead of filling their cell. */
-.cs__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; min-width: 0; }
+.cs__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .cs__row--pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a panel image's natural width must not widen its column */
 .cs__row--pair .cs__media { aspect-ratio: var(--ar, 1); }
-.cs__fig { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cs__fig { display: flex; flex-direction: column; min-width: 0; }
 .cs__row--full .cs__fig { max-width: 100%; }
 .cs__media { position: relative; width: 100%; border-radius: var(--r-lb); overflow: hidden; background: var(--tile-bg); }
 .cs__media > img, .cs__media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -484,9 +484,8 @@ body:not([data-view="grid"]) .dock { opacity: 0; pointer-events: none; }
 .cs__media--panel { background: var(--cs-panel); display: flex; align-items: center; justify-content: center; }
 .cs__media--panel > img, .cs__media--panel > video { position: absolute; inset: 0; margin: auto; width: var(--w, 60%); height: auto; max-height: 86%; object-fit: contain; border-radius: 8px; }
 .cs__media--panel.is-tall > img, .cs__media--panel.is-tall > video { width: auto; height: 86%; max-width: 86%; }
-.cs__cap { display: flex; justify-content: space-between; gap: 16px; padding: 0 2px; font-size: 13px; line-height: 1.2; color: var(--ink-45); }
-.cs__cap span:last-child { text-align: right; }
-.cs__next { margin-top: 120px; border-top: 1px solid var(--line-strong); padding-top: 24px; }
+.cs__cap { display: none; }   /* no labels under the pieces (Dec 2026); the title stays in the thumb's aria-label */
+.cs__next { margin-top: 80px; border-top: 1px solid var(--line-strong); padding-top: 24px; }
 .cs__next a { display: flex; align-items: center; gap: 24px; padding: 12px 0; }
 .cs__next-thumb { width: 132px; height: 88px; border-radius: 10px; overflow: hidden; background: var(--tile-bg); flex: none; transition: transform .3s var(--ease-out); }
 .cs__next-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -609,7 +608,7 @@ body[data-view="grid"].lenis-stopped, html.lenis body[data-view="grid"] { height
   .lb.is-idle .lb__ui { opacity: 1; }
   .lb.is-idle { cursor: auto; }
 
-  .cs__page { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 92px 16px 180px; }
+  .cs__page { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 92px 12px 180px; }
   .cs__side { display: none; }
   .cs__main { padding-top: 0; }
   .lb--case .lb__bottom { display: flex; }
@@ -617,11 +616,9 @@ body[data-view="grid"].lenis-stopped, html.lenis body[data-view="grid"] { height
   .cs__title { font-size: 36px; }
   .cs__desc { margin-top: 20px; font-size: 17px; line-height: 26px; }
   .cs__meta { gap: 10px 28px; margin-top: 24px; }
-  .cs__list { gap: 20px; }
-  .cs__row { gap: 20px; }
+  .cs__list { gap: 10px; }
+  .cs__row { gap: 10px; }
   .cs__row--pair { grid-template-columns: 1fr; }   /* stacked on phones, like the old pages */
-  .cs__fig { gap: 10px; }
-  .cs__cap { font-size: 12px; }
   .cs__next { margin-top: 72px; }
   .cs__next a { gap: 16px; }
   .cs__next-thumb { width: 88px; height: 60px; border-radius: 8px; }

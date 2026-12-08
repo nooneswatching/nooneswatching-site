@@ -105,7 +105,7 @@ slider but a scrolling case study page over the blurred, zoomed canvas (`#cs`, b
 styles.css). Header (client, year, title, description, role/agency/discipline), the pieces
 in rows like the old project pages (a wide piece, ratio 1.5 and up, takes the row; squarer
 ones go two to a row at one shared ratio; small, phone-shaped and `bg` pieces sit contained
-in a grey panel, `--cs-panel`; stacked on phones), captions, and a "Next project" foot.
+in a grey panel, `--cs-panel`; stacked on phones; 16px gutters, 10 on phones; no captions) and a "Next project" foot.
 The page is full browser width: a sticky column of 90px thumbs on the left (count above,
 inactive thumbs at 25%, like in-house.framer.website) and the content beside it; phones
 drop the column and keep the lightbox-style bottom bar (count, arrows, strip). Singles still open the lightbox; its "From <project> ↗" link opens the case
