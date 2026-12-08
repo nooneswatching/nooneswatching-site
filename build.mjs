@@ -220,6 +220,41 @@ const lightbox = () => `<div class="lb" id="lb" hidden role="dialog" aria-modal=
   </div>
 </div>`;
 
+// ---- case study ---------------------------------------------------------------------
+// A project opens as a scrolling page (header, every piece at its own ratio, next project)
+// in a layer that borrows the lightbox's chrome: close, count and filmstrip. main.js fills
+// it from the catalogue. Singles still open in the lightbox.
+const caseStudy = () => `<div class="lb lb--case" id="cs" hidden role="dialog" aria-modal="true" aria-label="Case study" tabindex="-1" data-lenis-prevent>
+  <div class="lb__bg"></div>
+  <div class="cs__scroll" id="cs-scroll">
+    <article class="cs__page" id="cs-page">
+      <header class="cs__head">
+        <p class="cs__eyebrow" id="cs-eyebrow"></p>
+        <h1 class="cs__title" id="cs-title"></h1>
+        <p class="cs__desc" id="cs-desc"></p>
+        <dl class="cs__meta" id="cs-meta"></dl>
+      </header>
+      <div class="cs__list" id="cs-list"></div>
+      <footer class="cs__next"><a href="/" id="cs-next-link" data-project="">
+        <span class="cs__next-thumb"><img id="cs-next-thumb" alt=""></span>
+        <span class="cs__next-text"><span class="cs__next-label">Next project</span><span class="cs__next-title" id="cs-next-title"></span><span class="cs__next-sub" id="cs-next-sub"></span></span>
+        <span class="cs__next-arrow">${I.right}</span>
+      </a></footer>
+    </article>
+  </div>
+  <div class="lb__ui">
+    <button type="button" class="lb__close glass" id="cs-close" aria-label="Close">${I.close}</button>
+    <div class="lb__bottom">
+      <p class="lb__count" id="cs-count"></p>
+      <div class="lb__navrow">
+        <button type="button" class="lb__marrow glass" id="cs-mprev" aria-label="Previous">${I.chevL}</button>
+        <div class="lb__strip" id="cs-strip"><div class="lb__strip-bg"></div><div class="lb__thumbs" id="cs-thumbs" role="list"></div></div>
+        <button type="button" class="lb__marrow glass" id="cs-mnext" aria-label="Next">${I.chevR}</button>
+      </div>
+    </div>
+  </div>
+</div>`;
+
 // ---- page shell -----------------------------------------------------------------
 function page({ path, view, title = site.title, desc = site.description, image = site.ogImage, open = null }) {
   return `<!doctype html>
@@ -259,6 +294,7 @@ ${infoView()}
 ${dock()}
 ${views(view)}
 ${lightbox()}
+${caseStudy()}
 <script id="data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 <script src="/vendor/lenis.min.js" defer></script>
 <script src="/main.js" defer></script>

@@ -440,6 +440,43 @@ body:not([data-view="grid"]) .dock { opacity: 0; pointer-events: none; }
 .lb.is-single .lb__count { display: none; }
 .lb.is-single .lb__bottom { display: none; }
 
+/* ---- case study: a project as a scrolling page ----------------------------------
+   Same layer as the lightbox (dim over the blurred canvas, close top right, count and
+   filmstrip at the bottom), but the stage is a page that scrolls: header, every piece at
+   its own ratio, the next project. The page rises in; the canvas zooms behind it. */
+.cs__scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.cs__scroll::-webkit-scrollbar { display: none; }
+.cs__page { position: relative; max-width: 1200px; margin: 0 auto; padding: 128px 40px 200px; }
+.cs__page.is-entering { animation: cs-in .45s var(--ease-out) both; }
+@keyframes cs-in { from { opacity: 0; transform: translateY(24px); } }
+.lb--case.is-closing { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.lb--case .lb__arrow { display: none; }
+.cs__head { max-width: 760px; margin-bottom: 72px; }
+.cs__eyebrow { font-size: 14px; line-height: 1.2; color: var(--ink-50); margin-bottom: 14px; }
+.cs__title { font-weight: inherit; font-size: 56px; line-height: 1.08; letter-spacing: -.03em; }
+.cs__desc { margin-top: 28px; font-size: 20px; line-height: 30px; color: var(--ink-75); }
+.cs__meta { display: flex; flex-wrap: wrap; gap: 12px 48px; margin-top: 32px; font-size: 14px; line-height: 1.2; }
+.cs__meta div { display: flex; flex-direction: column; gap: 5px; }
+.cs__meta dt { font-size: 12px; color: var(--ink-45); }
+.cs__list { display: flex; flex-direction: column; gap: 40px; }
+.cs__fig { display: flex; flex-direction: column; gap: 12px; max-width: 100%; margin: 0 auto; }   /* sized by the page: full width, never taller than the viewport */
+.cs__media { position: relative; width: 100%; border-radius: var(--r-lb); overflow: hidden; background: var(--tile-bg); }
+.cs__media > img, .cs__media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cs__media .tile__ph { font-size: 14px; padding: 20px 24px; }
+.cs__cap { display: flex; justify-content: space-between; gap: 16px; padding: 0 2px; font-size: 13px; line-height: 1.2; color: var(--ink-45); }
+.cs__cap span:last-child { text-align: right; }
+.cs__next { margin-top: 120px; border-top: 1px solid var(--line-strong); padding-top: 24px; }
+.cs__next a { display: flex; align-items: center; gap: 24px; padding: 12px 0; }
+.cs__next-thumb { width: 132px; height: 88px; border-radius: 10px; overflow: hidden; background: var(--tile-bg); flex: none; transition: transform .3s var(--ease-out); }
+.cs__next-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cs__next-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cs__next-label { font-size: 13px; color: var(--ink-45); }
+.cs__next-title { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; }
+.cs__next-sub { font-size: 14px; color: var(--ink-50); }
+.cs__next-arrow { color: var(--ink-40); transition: color .15s ease, transform .3s var(--ease-out); }
+.cs__next-arrow svg { width: 28px; height: 28px; }
+@media (hover: hover) { .cs__next a:hover .cs__next-arrow { color: var(--ink); transform: translateX(6px); } .cs__next a:hover .cs__next-thumb { transform: scale(1.04); } }
+
 /* ---- smooth scroll (Lenis) ---------------------------------------------------- */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
@@ -520,7 +557,7 @@ body[data-view="grid"].lenis-stopped, html.lenis body[data-view="grid"] { height
      mask, so it works with no strip background); the arrows sit on top at each end */
   .lb__navrow { position: relative; gap: 0; min-height: 40px; }
   .lb__marrow { position: absolute; top: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--glass); border-color: var(--glass-border); color: var(--ink); flex: none; opacity: .55; transform: translateY(-50%); }
-  #lb-mprev { left: 0; } #lb-mnext { right: 0; }
+  #lb-mprev, #cs-mprev { left: 0; } #lb-mnext, #cs-mnext { right: 0; }
   .lb__strip { flex: 1; max-width: none; min-width: 0; height: 56px; padding: 0; border-radius: 0; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%); }
   .lb.is-scrubbing .lb__strip { -webkit-mask-image: none; mask-image: none; }   /* the grown thumbs must not be clipped */
   .lb__strip-bg { display: none; }                         /* no glass behind the thumbs */
@@ -550,6 +587,20 @@ body[data-view="grid"].lenis-stopped, html.lenis body[data-view="grid"] { height
   .lb.is-card-open .lb__card { z-index: 2; }
   .lb.is-idle .lb__ui { opacity: 1; }
   .lb.is-idle { cursor: auto; }
+
+  .cs__page { padding: 92px 16px 180px; }
+  .cs__head { margin-bottom: 40px; }
+  .cs__title { font-size: 36px; }
+  .cs__desc { margin-top: 20px; font-size: 17px; line-height: 26px; }
+  .cs__meta { gap: 10px 28px; margin-top: 24px; }
+  .cs__list { gap: 28px; }
+  .cs__fig { gap: 10px; }
+  .cs__cap { font-size: 12px; }
+  .cs__next { margin-top: 72px; }
+  .cs__next a { gap: 16px; }
+  .cs__next-thumb { width: 88px; height: 60px; border-radius: 8px; }
+  .cs__next-title { font-size: 24px; }
+  .cs__next-arrow svg { width: 22px; height: 22px; }
 }
 
 /* ---- tablet: between phone and desktop keep desktop chrome, slightly tighter ----- */

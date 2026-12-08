@@ -98,6 +98,21 @@ in `dist/` with its own title/OG tags; main.js reads `location` on boot.
   colour inside the group or they vanish into it. The All work button's glass is a
   pseudo-element so hover can scale the background alone.
 
+## Case study pages (this branch only: `claude/peaceful-gates-agmd74`, compare against `dev`)
+An experiment after benbarry.com: a tile that belongs to a project no longer opens the
+slider but a scrolling case study page over the blurred, zoomed canvas (`#cs`, built by
+`caseStudy()` in build.mjs, `cs` module and `openPiece()` router in main.js, `.cs__*` in
+styles.css). Header (client, year, title, description, role/agency/discipline), every piece
+at its own ratio (full column width, never taller than 82vh), captions, and a "Next
+project" foot. Singles still open the lightbox; its "From <project> ↗" link opens the case
+study. Covers, first pieces, Index rows and the From link open the page at its head; any
+other piece opens it scrolled to that piece. The piece under a line 38% down the viewport
+drives the count, the active thumb and the URL (`/work/<project>/<n>`, replaceState).
+Left/right (keys, arrows, thumbs) scroll between pieces; Escape or the close button
+returns, zooming the canvas back around the tile it came from. Chrome never auto-hides on
+the page. The lightbox code is untouched, so the two can be compared by flipping the
+router.
+
 ## Deployment
 Production = `main` = nooneswatching.me. v3 work lives on a dev branch; the project's
 `*.vercel.app` domain should be assigned to that branch in Vercel. Never push or merge

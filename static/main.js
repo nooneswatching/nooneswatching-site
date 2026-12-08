@@ -214,6 +214,7 @@
     e.preventDefault();
     closeSheet();
     if (lb.isOpen()) lb.close({ push: false });
+    if (cs.isOpen()) cs.close({ push: false });
     setView(a.dataset.viewLink);
   });
 
@@ -349,7 +350,7 @@
           }
         } else if (d.tile && d.tile.isConnected) {
           // pointer capture makes the click event land on the canvas, so open from here
-          lb.open(d.tile.dataset.id, { tile: d.tile });
+          openPiece(d.tile.dataset.id, { tile: d.tile });
         }
       };
       root.addEventListener('pointerup', up);
@@ -358,7 +359,7 @@
         const tile = e.target.closest('.tile');
         if (!tile) return;
         e.preventDefault();
-        if (e.detail === 0) lb.open(tile.dataset.id, { tile, keyboard: true }); // keyboard (Enter) on a focused tile
+        if (e.detail === 0) openPiece(tile.dataset.id, { tile, keyboard: true }); // keyboard (Enter) on a focused tile
       });
       root.addEventListener('dragstart', (e) => e.preventDefault());
       root.addEventListener('wheel', (e) => {
@@ -604,8 +605,8 @@
       e.preventDefault();
       preview.classList.remove('is-on');
       const keyboard = e.detail === 0;
-      if (row.dataset.kind === 'project') { const p = projectById[row.dataset.id]; lb.open(p.cover, { project: p.id, keyboard }); }
-      else lb.open(row.dataset.id, { project: null, keyboard });
+      if (row.dataset.kind === 'project') { const p = projectById[row.dataset.id]; openPiece(p.cover, { project: p.id, keyboard, top: true }); }
+      else openPiece(row.dataset.id, { project: null, keyboard });
     });
     if (hoverable) {
       // The preview card follows the pointer, keeps the piece's own aspect ratio (within
@@ -1127,7 +1128,7 @@
       if (!a) return;
       e.preventDefault();
       const p = projectById[a.dataset.openProject];
-      open(p.assets[0], { project: p.id });
+      openPiece(p.assets[0], { project: p.id, top: true });
     });
     // swipe the asset to navigate (controls never hide on phones)
     let sw = null;
@@ -1164,9 +1165,216 @@
     return { open, close, isOpen, step };
   })();
 
+  // ---- case study: a project opens as a scrolling page ----------------------------
+  // The same layer as the lightbox (dim over the blurred, zoomed canvas; close, count and
+  // filmstrip) but the stage is a page: header, every piece at its own ratio, the next
+  // project. The piece on show is whichever figure is under a line a third of the way
+  // down; the count, the strip and the URL (/work/<project>/<n>) follow it. A piece
+  // clicked on the grid opens the page scrolled to that piece; a cover, an Index row
+  // or a "From <project>" link opens it at the top.
+  const cs = (() => {
+    const el = $('cs'), scroll = $('cs-scroll'), page = $('cs-page'), list = $('cs-list');
+    const strip = $('cs-strip'), thumbs = $('cs-thumbs'), countEl = $('cs-count');
+    let cur = null;        // { project, n, originTile }
+    let scroller = null, lastFocus = null, io = null, raf = 0, closing = 0, zoomRaf = 0;
+    const isOpen = () => !el.hidden;
+    const figs = () => [...list.children];
+    const topPad = () => (isPhone() ? 84 : 56);               // where a scrolled-to piece's top lands
+    const yOf = (n) => { const f = figs()[n - 1]; return f ? Math.max(0, f.offsetTop - topPad()) : 0; };
+    const go = (y, immediate = false) => { if (scroller) scroller.scrollTo(y, { immediate }); else scroll.scrollTo({ top: y, behavior: immediate || reduced ? 'auto' : 'smooth' }); };
+
+    function build(p) {
+      $('cs-eyebrow').textContent = `${p.client} · ${p.year}`;
+      $('cs-title').textContent = p.title;
+      $('cs-desc').textContent = p.description;
+      $('cs-meta').innerHTML = [['Role', p.role], ['Agency', p.agency], ['Discipline', p.disciplines.map(cap).join(', ')]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+      // every piece at its own ratio, full column width, but never taller than the viewport
+      list.innerHTML = p.assets.map((id, i) => {
+        const a = assets[id], m = a.media;
+        const w = m.width || 1600, h = m.height || 1200, r = w / h;
+        let inner;
+        if (m.type === 'placeholder') inner = `<span class="tile__ph">${esc(m.label || a.title)}</span>`;
+        else if (m.type === 'video') inner = `<video muted loop playsinline preload="none" poster="${m.poster || m.thumb}" data-src="${m.src}"></video>`;
+        else inner = `<img src="${m.thumb || m.src}" data-src="${m.src}" alt="${esc(a.title)}" decoding="async">`;
+        return `<figure class="cs__fig" data-id="${id}" data-n="${i + 1}" style="width:calc(82vh * ${r.toFixed(4)})"><div class="cs__media" style="aspect-ratio:${w}/${h}${m.bg ? `;background:${m.bg}` : ''}">${inner}</div><figcaption class="cs__cap"><span>${esc(a.title)}</span><span>${esc(a.caption || '')}</span></figcaption></figure>`;
+      }).join('');
+      thumbs.innerHTML = p.assets.map((id, i) => { const x = assets[id]; return `<button type="button" class="lb__thumb" data-n="${i + 1}" role="listitem" aria-label="${esc(x.title)} ${i + 1} of ${p.assets.length}">${x.media.thumb ? `<img src="${x.media.thumb}" alt="" draggable="false">` : ''}</button>`; }).join('');
+      strip.classList.toggle('is-scrollable', thumbs.scrollWidth > thumbs.clientWidth + 1);
+      const next = projects[(projects.indexOf(p) + 1) % projects.length], c = assets[next.cover];
+      const link = $('cs-next-link');
+      link.href = next.url; link.dataset.project = next.id;
+      $('cs-next-thumb').src = c.media.thumb || ''; $('cs-next-title').textContent = next.title; $('cs-next-sub').textContent = `${next.client} · ${next.year}`;
+      watch();
+    }
+    // media loads as it nears the viewport: images upgrade from the thumbnail to the master
+    // once it has decoded, videos get their master and play only while on screen
+    function watch() {
+      if (io) io.disconnect();
+      io = new IntersectionObserver((entries) => entries.forEach(({ target: m, isIntersecting }) => {
+        if (m.tagName === 'IMG') {
+          if (!isIntersecting || !m.dataset.src) return;
+          const src = m.dataset.src; delete m.dataset.src;
+          const hi = new Image(); hi.src = src;
+          (hi.decode ? hi.decode() : Promise.resolve()).then(() => { if (m.isConnected) m.src = src; }).catch(() => { if (m.isConnected) m.src = src; });
+          return;
+        }
+        if (isIntersecting) { if (m.dataset.src) { m.src = m.dataset.src; delete m.dataset.src; } const pl = m.play(); if (pl && pl.catch) pl.catch(() => {}); }
+        else m.pause();
+      }), { root: scroll, rootMargin: '40% 0px' });
+      list.querySelectorAll('img, video').forEach((m) => io.observe(m));
+    }
+    // which piece is on show
+    function track() {
+      raf = 0;
+      if (!cur) return;
+      const p = projectById[cur.project];
+      const line = scroll.scrollTop + scroll.clientHeight * .38;
+      let n = 0;
+      for (const f of figs()) { if (f.offsetTop <= line) n = +f.dataset.n; else break; }
+      if (n === cur.n) return;
+      cur.n = n;
+      const N = p.assets.length, shown = Math.max(1, n);   // above the first piece the header counts as piece 1
+      countEl.textContent = `${shown} / ${N}`;
+      for (const t of thumbs.children) { const on = +t.dataset.n === shown; t.classList.toggle('is-active', on); if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); }
+      const active = thumbs.querySelector('.is-active');
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      state.open = { id: p.assets[shown - 1], project: p.id };
+      push(true);
+    }
+    scroll.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(track); }, { passive: true });
+
+    // the canvas zooms in around the tile that opened the page (and back out on close)
+    function zoomCanvas(tile, opening, done) {
+      cancelAnimationFrame(zoomRaf);
+      const Z = isPhone() ? ZOOM_PHONE : ZOOM;
+      const rest = canvas.restRect(tile);
+      const ox = rest.left + rest.width / 2, oy = rest.top + rest.height / 2;
+      const duration = opening ? 420 : 360;
+      let last = performance.now(), t = 0;
+      const frame = (now) => {
+        t += Math.min(50, Math.max(0, now - last)); last = now;
+        const pr = Math.min(1, t / duration), e = 1 - Math.pow(1 - pr, 4), k = opening ? e : 1 - e;
+        canvas.setZoom(ox, oy, 1 + (Z - 1) * k);
+        if (pr < 1) zoomRaf = requestAnimationFrame(frame); else { if (!opening) canvas.release(); if (done) done(); }
+      };
+      frame(last);
+    }
+
+    function open(id, { project, tile = null, push: doPush = true, keyboard = false, top = false } = {}) {
+      const p = projectById[project];
+      if (!p) return;
+      const wasOpen = isOpen();
+      const samePage = wasOpen && cur && cur.project === p.id;
+      let n = Math.max(1, p.assets.indexOf(id) + 1);
+      // the cover and the first piece open the page from its head; any other piece opens scrolled to it
+      if (n === 1 || id === p.cover) top = true;
+      if (top) { n = 1; id = p.assets[0]; }
+      if (!wasOpen) {
+        clearTimeout(closing); el.classList.remove('is-closing');
+        lastFocus = document.activeElement;
+        el.getAnimations().forEach((x) => x.cancel());
+        if (tile) canvas.clearHover(); else canvas.release();
+        el.hidden = false;
+        // like the lightbox: let the first zoom frame paint before the blur lands
+        if (tile && !reduced) requestAnimationFrame(() => requestAnimationFrame(() => { if (isOpen()) body.classList.add('lb-open'); }));
+        else body.classList.add('lb-open');
+        canvas.pause();
+        if (lenis) lenis.stop();
+        if (!scroller && window.Lenis && !reduced) scroller = new Lenis({ wrapper: scroll, content: page, duration: 1, autoRaf: true });
+        if (!reduced) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' });
+        if (tile && !reduced) zoomCanvas(tile, true);
+      }
+      cur = { project: p.id, n: -1, originTile: wasOpen && cur ? cur.originTile : tile };
+      state.open = { id, project: p.id };
+      if (doPush) push();   // before the first track(), whose replaceState would otherwise overwrite the entry we came from
+      const enter = () => { page.classList.remove('is-entering'); void page.offsetWidth; page.classList.add('is-entering'); page.addEventListener('animationend', () => page.classList.remove('is-entering'), { once: true }); };
+      const render = () => { build(p); go(top ? 0 : yOf(n), true); scroll.scrollTop = top ? 0 : yOf(n); cur.n = -1; track(); };
+      if (samePage) go(top ? 0 : yOf(n), !wasOpen);
+      else if (wasOpen && !reduced) {
+        // next project from the foot of the page: the page fades out and the new one rises in
+        const out = page.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' });
+        out.onfinish = () => { out.cancel(); render(); enter(); };
+      } else { render(); if (!reduced) enter(); }
+      document.title = `${p.title} · NO/ONES/WATCHING`;
+      (keyboard ? $('cs-close') : el).focus({ preventScroll: true });
+    }
+
+    function close({ push: doPush = true } = {}) {
+      if (!isOpen()) return;
+      state.open = null;
+      body.classList.remove('lb-open');
+      const tile = state.view === 'grid' && cur && cur.originTile && cur.originTile.isConnected ? cur.originTile : null;
+      cur = null;
+      const finish = () => {
+        el.hidden = true; el.classList.remove('is-closing');
+        list.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); });
+        if (io) { io.disconnect(); io = null; }
+        if (state.view === 'grid') canvas.resume(); else if (lenis) lenis.start();
+        if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); else $('canvas').focus({ preventScroll: true });
+      };
+      if (!reduced) {
+        el.classList.add('is-closing');
+        if (tile) zoomCanvas(tile, false); else canvas.release();
+        closing = setTimeout(finish, 260);
+      } else { canvas.release(); finish(); }
+      document.title = state.view === 'grid' ? 'NO/ONES/WATCHING' : `${state.view === 'list' ? 'Index' : 'Info'} · NO/ONES/WATCHING`;
+      if (doPush) push();
+    }
+    // left/right: the previous or next piece of this project (the foot of the page moves on)
+    function step(dir) {
+      if (!cur) return;
+      const N = figs().length; if (!N) return;
+      const n = clamp((cur.n < 1 ? (dir > 0 ? 0 : 1) : cur.n) + dir, 1, N);
+      go(yOf(n));
+    }
+
+    $('cs-close').addEventListener('click', () => close());
+    $('cs-mprev').addEventListener('click', () => step(-1));
+    $('cs-mnext').addEventListener('click', () => step(1));
+    thumbs.addEventListener('click', (e) => { const t = e.target.closest('[data-n]'); if (t) go(yOf(+t.dataset.n)); });
+    thumbs.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && thumbs.scrollWidth > thumbs.clientWidth) { thumbs.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    $('cs-next-link').addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      e.preventDefault();
+      const p = projectById[e.currentTarget.dataset.project];
+      if (p) open(p.assets[0], { project: p.id, top: true });
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    });
+    addEventListener('resize', () => { strip.classList.toggle('is-scrollable', thumbs.scrollWidth > thumbs.clientWidth + 1); if (cur) { cur.n = -1; track(); } });
+
+    return { open, close, isOpen, step };
+  })();
+
+  // A piece that belongs to a project opens the case study page; anything else (a single,
+  // even one that points at a project) opens the lightbox. Switching between the two lets
+  // the open one fade out first.
+  function openPiece(id, { project, tile = null, keyboard = false, push: doPush = true, top = false } = {}) {
+    const a = assets[id];
+    if (!a) return;
+    const projId = project !== undefined ? project : (a.inProject ? a.projectId : null);
+    if (projId) {
+      if (lb.isOpen()) { lb.close({ push: false }); setTimeout(() => cs.open(id, { project: projId, keyboard, push: doPush, top }), 230); return; }
+      cs.open(id, { project: projId, tile, keyboard, push: doPush, top });
+    } else {
+      if (cs.isOpen()) { cs.close({ push: false }); setTimeout(() => lb.open(id, { project: null, keyboard, push: doPush }), 280); return; }
+      lb.open(id, { tile, project: null, keyboard, push: doPush });
+    }
+  }
+
   // ---- global keys ----------------------------------------------------------------
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && openSheet) { closeSheet(); return; }
+    if (cs.isOpen()) {
+      if ($('cs').contains(e.target)) return;
+      if (e.key === 'Escape') { e.preventDefault(); cs.close(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); cs.step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); cs.step(1); }
+      return;
+    }
     if (lb.isOpen()) {
       // focus outside the dialog (it handles its own keys when focused)
       if ($('lb').contains(e.target)) return;
@@ -1182,8 +1390,8 @@
   function applyState(s, { push: doPush = false } = {}) {
     if (s.filter !== state.filter) setFilter(s.filter, { push: false, animate: state.view === 'grid' });
     if (s.view !== state.view) setView(s.view, { push: false });
-    if (s.open) lb.open(s.open.id, { project: s.open.project, push: false });
-    else if (lb.isOpen()) lb.close({ push: false });
+    if (s.open) openPiece(s.open.id, { project: s.open.project, push: false });
+    else { if (lb.isOpen()) lb.close({ push: false }); if (cs.isOpen()) cs.close({ push: false }); }
     if (doPush) push();
   }
   addEventListener('popstate', () => applyState(parseUrl()));
@@ -1194,7 +1402,7 @@
   state.view = initial.view;
   setFilter(initial.filter, { push: false, animate: false });
   setView(initial.view, { push: false, scroll: false });
-  if (initial.open) lb.open(initial.open.id, { project: initial.open.project, push: false });
+  if (initial.open) openPiece(initial.open.id, { project: initial.open.project, push: false });
   push(true);
   phone.addEventListener('change', () => { if (seg) placePill(seg, false); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (seg) placePill(seg, false); });
