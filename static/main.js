@@ -1178,7 +1178,7 @@
     let cur = null;        // { project, n, originTile }
     let scroller = null, lastFocus = null, io = null, raf = 0, closing = 0, zoomRaf = 0;
     const isOpen = () => !el.hidden;
-    const figs = () => [...list.children];
+    const figs = () => [...list.querySelectorAll('.cs__fig')];
     const topPad = () => (isPhone() ? 84 : 56);               // where a scrolled-to piece's top lands
     const yOf = (n) => { const f = figs()[n - 1]; return f ? Math.max(0, f.offsetTop - topPad()) : 0; };
     const go = (y, immediate = false) => { if (scroller) scroller.scrollTo(y, { immediate }); else scroll.scrollTo({ top: y, behavior: immediate || reduced ? 'auto' : 'smooth' }); };
@@ -1188,16 +1188,35 @@
       $('cs-title').textContent = p.title;
       $('cs-desc').textContent = p.description;
       $('cs-meta').innerHTML = [['Role', p.role], ['Agency', p.agency], ['Discipline', p.disciplines.map(cap).join(', ')]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-      // every piece at its own ratio, full column width, but never taller than the viewport
-      list.innerHTML = p.assets.map((id, i) => {
-        const a = assets[id], m = a.media;
-        const w = m.width || 1600, h = m.height || 1200, r = w / h;
+      // rows like the old project pages: a wide piece takes the row, squarer ones go two to a
+      // row at one shared ratio; small, phone-shaped and `bg` pieces sit contained in a panel
+      const items = p.assets.map((id, i) => {
+        const a = assets[id], m = a.media, w = m.width || 1600, h = m.height || 1200, r = w / h;
+        const small = Math.max(w, h) <= 1200, tall = r < .8;
+        return { id, a, m, w, h, r, n: i + 1, full: r >= 1.5 && !small, panel: small || tall || !!m.bg || r < .85 || r > 1.2 };
+      });
+      const fig = (it, style) => {
+        const { a, m, w, h, r } = it;
         let inner;
         if (m.type === 'placeholder') inner = `<span class="tile__ph">${esc(m.label || a.title)}</span>`;
         else if (m.type === 'video') inner = `<video muted loop playsinline preload="none" poster="${m.poster || m.thumb}" data-src="${m.src}"></video>`;
         else inner = `<img src="${m.thumb || m.src}" data-src="${m.src}" alt="${esc(a.title)}" decoding="async">`;
-        return `<figure class="cs__fig" data-id="${id}" data-n="${i + 1}" style="width:calc(82vh * ${r.toFixed(4)})"><div class="cs__media" style="aspect-ratio:${w}/${h}${m.bg ? `;background:${m.bg}` : ''}">${inner}</div><figcaption class="cs__cap"><span>${esc(a.title)}</span><span>${esc(a.caption || '')}</span></figcaption></figure>`;
-      }).join('');
+        const panel = it.panel && !it.full;
+        const cls = `cs__media${panel ? ` cs__media--panel${it.r < .8 ? ' is-tall' : ''}` : ''}`;
+        const ms = panel ? `${m.bg ? `background:${m.bg};` : ''}--w:${r >= 1.4 ? 64 : 56}%` : `${it.full ? `aspect-ratio:${w}/${h};` : ''}${m.bg ? `background:${m.bg}` : ''}`;   // a pair cell takes the row's ratio from CSS
+        return `<figure class="cs__fig" data-id="${it.id}" data-n="${it.n}"${style ? ` style="${style}"` : ''}><div class="${cls}" style="${ms}">${inner}</div><figcaption class="cs__cap"><span>${esc(a.title)}</span><span>${esc(a.caption || '')}</span></figcaption></figure>`;
+      };
+      const rows = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.full) { rows.push(`<div class="cs__row cs__row--full">${fig(it, `width:calc(84vh * ${it.r.toFixed(4)})`)}</div>`); continue; }
+        const pair = [it]; if (items[i + 1] && !items[i + 1].full) pair.push(items[++i]);
+        // the row's shared ratio: the pieces' own, nudged towards square; panels take it as is
+        const own = pair.filter((x) => !x.panel).map((x) => x.r);
+        const ar = own.length ? clamp(own.reduce((s, x) => s + x, 0) / own.length, .85, 1.15) : 1;
+        rows.push(`<div class="cs__row cs__row--pair" style="--ar:${ar.toFixed(3)}">${pair.map((x) => fig(x)).join('')}</div>`);
+      }
+      list.innerHTML = rows.join('');
       thumbs.innerHTML = p.assets.map((id, i) => { const x = assets[id]; return `<button type="button" class="lb__thumb" data-n="${i + 1}" role="listitem" aria-label="${esc(x.title)} ${i + 1} of ${p.assets.length}">${x.media.thumb ? `<img src="${x.media.thumb}" alt="" draggable="false">` : ''}</button>`; }).join('');
       strip.classList.toggle('is-scrollable', thumbs.scrollWidth > thumbs.clientWidth + 1);
       const next = projects[(projects.indexOf(p) + 1) % projects.length], c = assets[next.cover];
@@ -1229,8 +1248,8 @@
       if (!cur) return;
       const p = projectById[cur.project];
       const line = scroll.scrollTop + scroll.clientHeight * .38;
-      let n = 0;
-      for (const f of figs()) { if (f.offsetTop <= line) n = +f.dataset.n; else break; }
+      let n = 0, rowTop = -1;
+      for (const f of figs()) { if (f.offsetTop > line) break; if (f.offsetTop !== rowTop) { n = +f.dataset.n; rowTop = f.offsetTop; } }   // the first piece of a row stands for the row
       if (n === cur.n) return;
       cur.n = n;
       const N = p.assets.length, shown = Math.max(1, n);   // above the first piece the header counts as piece 1

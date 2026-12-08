@@ -23,6 +23,7 @@
   --hl-soft: rgba(255, 255, 255, .07); /* index row hover */
   --hl-tile: rgba(255, 255, 255, .08);
   --tile-bg: rgba(255, 255, 255, .05);
+  --cs-panel: #1a1a1c;   /* case study panel behind small and phone-shaped pieces */
   --chip: rgba(255, 255, 255, .14);
 
   --glass: rgba(28, 28, 30, .72);
@@ -90,6 +91,7 @@
     --hl-soft: rgba(17, 17, 17, .07);
     --hl-tile: rgba(17, 17, 17, .08);
     --tile-bg: rgba(17, 17, 17, .05);
+    --cs-panel: #e4e4e2;
     --chip: rgba(17, 17, 17, .14);
 
     --glass: rgba(255, 255, 255, .72);
@@ -459,10 +461,20 @@ body:not([data-view="grid"]) .dock { opacity: 0; pointer-events: none; }
 .cs__meta div { display: flex; flex-direction: column; gap: 5px; }
 .cs__meta dt { font-size: 12px; color: var(--ink-45); }
 .cs__list { display: flex; flex-direction: column; gap: 40px; }
-.cs__fig { display: flex; flex-direction: column; gap: 12px; max-width: 100%; margin: 0 auto; }   /* sized by the page: full width, never taller than the viewport */
+/* Rows like the old project pages: a wide piece (ratio 1.5 and up) takes the row, squarer
+   pieces go two to a row at one shared ratio. Small pieces, phone-shaped pieces and any
+   with a `bg` sit contained in a panel instead of filling their cell. */
+.cs__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; min-width: 0; }
+.cs__row--pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a panel image's natural width must not widen its column */
+.cs__row--pair .cs__media { aspect-ratio: var(--ar, 1); }
+.cs__fig { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cs__row--full .cs__fig { max-width: 100%; margin: 0 auto; }   /* never taller than the viewport: main.js sets its width */
 .cs__media { position: relative; width: 100%; border-radius: var(--r-lb); overflow: hidden; background: var(--tile-bg); }
 .cs__media > img, .cs__media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cs__media .tile__ph { font-size: 14px; padding: 20px 24px; }
+.cs__media--panel { background: var(--cs-panel); display: flex; align-items: center; justify-content: center; }
+.cs__media--panel > img, .cs__media--panel > video { position: absolute; inset: 0; margin: auto; width: var(--w, 60%); height: auto; max-height: 86%; object-fit: contain; border-radius: 8px; }
+.cs__media--panel.is-tall > img, .cs__media--panel.is-tall > video { width: auto; height: 86%; max-width: 86%; }
 .cs__cap { display: flex; justify-content: space-between; gap: 16px; padding: 0 2px; font-size: 13px; line-height: 1.2; color: var(--ink-45); }
 .cs__cap span:last-child { text-align: right; }
 .cs__next { margin-top: 120px; border-top: 1px solid var(--line-strong); padding-top: 24px; }
@@ -593,7 +605,9 @@ body[data-view="grid"].lenis-stopped, html.lenis body[data-view="grid"] { height
   .cs__title { font-size: 36px; }
   .cs__desc { margin-top: 20px; font-size: 17px; line-height: 26px; }
   .cs__meta { gap: 10px 28px; margin-top: 24px; }
-  .cs__list { gap: 28px; }
+  .cs__list { gap: 20px; }
+  .cs__row { gap: 20px; }
+  .cs__row--pair { grid-template-columns: 1fr; }   /* stacked on phones, like the old pages */
   .cs__fig { gap: 10px; }
   .cs__cap { font-size: 12px; }
   .cs__next { margin-top: 72px; }
