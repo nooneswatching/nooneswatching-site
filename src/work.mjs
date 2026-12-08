@@ -20,6 +20,19 @@ const todo = (id, label) => ({ type: 'placeholder', id, label });
 // Backing colour for the few PNGs with real transparency (shown behind them in tiles and the lightbox).
 const GOTCHA = '#e3e8e8', DARK = '#1e1e1e';
 
+// Case study layout (this branch): the rows of the old project pages, copied from the v1
+// data so each page lays out as on nooneswatching.me. Sizes are the v1 design sizes
+// (1047 wide, pairs 519) and only set ratios. A project without `layout` is laid out by
+// rule (main.js); pieces a layout leaves out follow its rows, by rule.
+//   F(item, w, h)  full row       R(a, b, w, h)  two cells (b may be omitted: one half cell)
+//   P(bg, w, h, kids, gap)  a coloured panel with centred kids   K(id, w, h, radius)
+const K = (id, w, h, br = 0) => ({ id, w, h, br });
+const P = (bg, w, h, kids, gap = 0) => ({ panel: { bg, w, h, kids, gap } });
+const cell = (x) => (typeof x === 'string' ? { id: x } : x);
+const F = (item, w = 1047, h = 589) => ({ cells: [cell(item)], w, h });
+const R = (a, b, w = 519, h = 520) => ({ cells: [a, b].filter(Boolean).map(cell), w, h });
+const GREY = 'rgb(188, 187, 187)', TEAL = 'rgb(62, 81, 81)', DJ = 'rgb(240, 240, 240)';
+
 // ---- projects (order here = order on the canvas under the Projects filter) ------
 // Each asset: [media, title, caption?, { disciplines?, client?, year? }?]
 export const projects = [
@@ -49,6 +62,13 @@ export const projects = [
       [todo('v4-ga-icons', 'Feature icons'), 'Feature icons', 'Placeholder'],
     ],
     cover: 'NrgZyZG6NLIHqHlORxSRzR3YMk',
+    layout: [   // v1 paired 'Transform the way you work' with Emission, now a single; the GA pieces follow by rule
+      F('TRtOmT0pv2uSgeIkGT8DtwLgg'), F('XBj04ZZJLKpNAn7zKkOj6qMdJ7c'),
+      R('sazRSQbqOAyaaJwc5pMlaKB3lM', '6pVYHb0zS3iUAjlFo17AIA7ZVQ'),
+      F('L8VBpluwqGIBPvSgmzbVPHf2dw'), F('Tb5t9phKUgNCJF0wrpjnnM37QM', 1047, 713),
+      R('WTRUmoXUsVHk8ohzVUuuYeujkc'),
+      F('N17RmpBsmkXpKM5Fyo19h14nxfw'), F('qFAIiJLKPaizm4Sfqt6i31ZIoQ'), F('BXnRh1hjjnrgViBLZBWkL6I24'), F('NrgZyZG6NLIHqHlORxSRzR3YMk'),
+    ],
   },
   {
     id: 'frameio-brand-refresh', slug: 'frameio-brand-refresh',
@@ -148,6 +168,15 @@ export const projects = [
       [img('1wzBEowK2y351jfw1XBWvuYZOCs', 'jpg'), 'Full article', 'Editorial'],
     ],
     cover: 'b6GtQsg2SqeYKb7YOWcOHW41FZA',
+    layout: [
+      F('b6GtQsg2SqeYKb7YOWcOHW41FZA'),
+      F(P('rgb(187, 187, 187)', 1047, 708, [K('byNB8sgCT9mJhFDcdNRNdh94sRY', 785, 491, 8)]), 1047, 708),
+      R('dR5ml4bBzjYRc4sqDP0K1Gg9Qnk', 'FZx0CcleAj9Kkt5sM6DIysyXhXM', 519, 481),
+      F('nLfhIJnglytj5ioxSWV6PXQO2Co'),
+      R(P('rgb(244, 240, 237)', 519, 481, [K('tcvyzH0yzKOTzPLAaiOvc1osO8k', 390, 260)]), P(GREY, 519, 481, [K('Mwhm7p9SplGS9dcUfmeQnPxlTIc', 312, 312, 4)]), 519, 481),
+      F(P(GREY, 1047, 719, [K('s9d87g3Fxn3jhEzVgADmNnUj9I', 785, 559, 4)]), 1047, 719),
+      F(P(GREY, 1047, 1694, [K('1wzBEowK2y351jfw1XBWvuYZOCs', 785, 1534, 4)]), 1047, 1694),
+    ],
   },
   {
     id: 'boston-marathon', slug: 'boston-marathon',
@@ -174,6 +203,17 @@ export const projects = [
       [vid('TN8yXjiYSiLuGfIfpcJMR9Bxc'), 'Legends are created in Boston', 'Film'],
     ],
     cover: 'HXUtJXG9r4EqE3poKGIMq9PXDZM',
+    layout: [
+      F('HXUtJXG9r4EqE3poKGIMq9PXDZM', 1047, 659), F('5fAhXXYXoZlH7DlJBS4TraRtQ', 1047, 560),
+      R('VWelqWsfH8GQ3n1fztxrAH0cML8', 's1XxGpZchSNRIEv3SPckleKGuo', 519, 560),
+      F('9nse1KKe6hg6GvI2bADlZYFWYM', 1047, 558), F('QCuF1rq6joLFzu63KJD2Xsfp7aE', 1047, 560),
+      R('XY2sfbIrWW9XyQNcGYGEyn771I', P(DARK, 519, 580, [K('Zsqs315Sr9sBc8tZLTySREDNk', 312, 234)]), 519, 580),
+      F('gis3lD3fzYhDxSGorr4u8FEeIc', 1047, 558), F('csz7FRXI1Jbao5z3sAkJOrHzObU', 1047, 558),
+      R(P(DARK, 519, 532, [K('8ysL2vRM6A4g4f36rIG6qLZOhcQ', 208, 208)]), P(DARK, 519, 532, [K('if7ldLCPXttjQGQISceaA4nQmU', 260, 130)]), 519, 532),
+      F('2CBFD51wnsdtfNIFIz9XVw3a2Q', 1047, 558),
+      R('aBy56jXVxTLXjzV7SPRhq2seUE', '5t8WdwxLGCsHmegV1EaRkrXOdM', 519, 519),
+      F('TN8yXjiYSiLuGfIfpcJMR9Bxc'),
+    ],
   },
   {
     id: 'pixel-5a', slug: 'pixel-5a',
@@ -195,6 +235,13 @@ export const projects = [
       [vid('bMK7ZY0zarGITQae6pNKcmcKk'), 'Pixel', 'Motion'],
     ],
     cover: '9CNt9DQ4i4Cc6vkmigR97hcsI4',
+    layout: [   // v1 also had a store photo and a Lottie panel beside 'Pixel' that are not in this set
+      F('9CNt9DQ4i4Cc6vkmigR97hcsI4'), F('stjt7xeZle66hhhfmCKMY2Yvas', 1047, 590),
+      F(P(TEAL, 1047, 642, [K('R8bKbeqS4Gbcj1iAHfzYuvpTVG0', 235, 522, 20), K('PWdPrD5bkof5qglUcPQKn04aLB0', 235, 522, 20), K('geafnGbJdioTZpjFl3cQRknBeQ', 235, 522, 20)], 40), 1047, 642),
+      R('rSiRwrCGIw9iXrtYuJqc5s3s', '7YlvWHmEJFoLc0xbFZwjRyiN8', 519, 511),
+      F(P(TEAL, 1047, 642, [K('RZjUl6aNXwIgbHdTCZKOHCPnGAQ', 235, 522, 20), K('ZWBooUm6BybMhJiU2cHC3LOSA', 235, 522, 20), K('eZMZzc2lafj1zEoAO5Hwq7NvRJ8', 235, 522, 20)], 40), 1047, 642),
+      R('bMK7ZY0zarGITQae6pNKcmcKk', null, 519, 511),
+    ],
   },
   {
     id: 'gotcha', slug: 'gotcha',
@@ -214,6 +261,16 @@ export const projects = [
       [vid('j8UU7HMk8W9eJlxdHiwZpk1MwPc'), 'Mobile', 'Web'],
     ],
     cover: 'PnLCLGksDl0r9Ep9D39k2h3PIHo',
+    layout: [   // v1 paired the lookbook with an icon sheet (SVG) that is not in this set
+      F('PnLCLGksDl0r9Ep9D39k2h3PIHo'),
+      F(P(GOTCHA, 1047, 708, [K('vGZcZp5yJA2eAfZL7drkVUXnk3k', 785, 481, 8)]), 1047, 708),
+      F(P(GOTCHA, 1047, 1591, [K('7oEJoXgvi5hU5bI9WaKd9yqI', 785, 1342, 8)]), 1047, 1591),
+      R('JR02ySyqkjN3OBDqdFs4VDyCRCU', null, 519, 511),
+      F(P(GOTCHA, 1047, 708, [K('RfMUuhZ8ZTam6OKtnZ5XSpJBg0', 785, 481, 8)]), 1047, 708),
+      F(P(GOTCHA, 1047, 728, [K('ynMl1Ae4Wb7hLq1bjfSHxdz2Q', 785, 490)]), 1047, 728),
+      R(P(GOTCHA, 519, 512, [K('0I8s9LzEhXr0mr3OH9idLgkwf0', 286, 384)]), 'O7JRGjqRxFqTZo4a1GpmqfUTqaQ', 519, 512),
+      F(P(GOTCHA, 1047, 624, [K('j8UU7HMk8W9eJlxdHiwZpk1MwPc', 233, 504, 20)]), 1047, 624),
+    ],
   },
   {
     id: 'don-julio', slug: 'don-julio',
@@ -233,6 +290,15 @@ export const projects = [
       [vid('7V2hwegmxB4uaNU8TwmbCywOrYE'), 'Four Devotions', 'Film'],
     ],
     cover: 'mIgikRgM9MOcdKulTAnQ5p61pYQ',
+    layout: [
+      F('mIgikRgM9MOcdKulTAnQ5p61pYQ'),
+      F(P(DJ, 1047, 708, [K('g2CTu6S0Blg0MaMRAo00jsY6oak', 785, 523, 8)]), 1047, 708),
+      F(P(DJ, 1047, 708, [K('C3dSKtEYIA1S8IzUb9k7Gr6G4I', 785, 523, 8)]), 1047, 708),
+      R('WHtp9niqBDTLp61YRS10IBWto0Y', P(DJ, 519, 520, [K('FcHURMvPPMQH0cyxtmX7SW9qcE', 213, 461, 16)]), 519, 520),
+      F(P(DJ, 1047, 708, [K('wpjaZDSVJwG4omvHzDxmWbxk3o', 785, 523, 8)]), 1047, 708),
+      R(P(DJ, 519, 520, [K('BoT8IzxM1b2hayWFXUs049lmZe4', 213, 461, 16)]), 'eNzYVJg4QoJNfU2q3UYQnklMcY4', 519, 520),
+      F('7V2hwegmxB4uaNU8TwmbCywOrYE'),
+    ],
   },
   {
     id: 'firefly-assets', slug: 'firefly-assets',
@@ -322,8 +388,17 @@ export function buildCatalogue(manifest = {}, { placeholders = SHOW_PLACEHOLDERS
       });
       return m.id;
     });
-    const { assets: _a, ...rest } = p;
-    return { ...rest, assets: ids };
+    const { assets: _a, layout, ...rest } = p;
+    const out = { ...rest, assets: ids };
+    if (layout) {
+      const cellIds = (c) => (c.panel ? c.panel.kids.map((k) => k.id) : [c.id]);
+      for (const id of layout.flatMap((r) => r.cells.flatMap(cellIds))) {
+        if (!p.assets.some(([m]) => m.id === id)) throw new Error(`Project ${p.id}: layout names ${id}, which is not one of its assets`);
+      }
+      // a hidden placeholder drops out of its row; a row or panel left empty goes too
+      out.layout = layout.map((r) => ({ ...r, cells: r.cells.map((c) => (c.panel ? { panel: { ...c.panel, kids: c.panel.kids.filter((k) => ids.includes(k.id)) } } : c)).filter((c) => (c.panel ? c.panel.kids.length : ids.includes(c.id))) })).filter((r) => r.cells.length);
+    }
+    return out;
   });
 
   singles.filter(([m]) => keep(m)).forEach(([m, title, caption, o]) => {

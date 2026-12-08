@@ -1180,7 +1180,11 @@
     const isOpen = () => !el.hidden;
     const figs = () => [...list.querySelectorAll('.cs__fig')];
     const topPad = () => (isPhone() ? 84 : 56);               // where a scrolled-to piece's top lands
-    const yOf = (n) => { const f = figs()[n - 1]; return f ? Math.max(0, f.offsetTop - topPad()) : 0; };
+    const topOf = (el) => el.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;   // in the page, whatever the piece sits in
+    // rows are the unit of scrolling and of "which piece is on show": a pair's cells and a
+    // panel's kids share their row, whose first piece stands for it
+    const rowsOf = () => [...list.querySelectorAll('.cs__row')].map((r) => ({ top: topOf(r), n: +r.querySelector('.cs__fig').dataset.n }));
+    const yOf = (n) => { const f = list.querySelector(`.cs__fig[data-n="${n}"]`), r = f && f.closest('.cs__row'); return r ? Math.max(0, topOf(r) - topPad()) : 0; };
     const go = (y, immediate = false) => { if (scroller) scroller.scrollTo(y, { immediate }); else scroll.scrollTo({ top: y, behavior: immediate || reduced ? 'auto' : 'smooth' }); };
 
     function build(p) {
@@ -1188,33 +1192,42 @@
       $('cs-title').textContent = p.title;
       $('cs-desc').textContent = p.description;
       $('cs-meta').innerHTML = [['Role', p.role], ['Agency', p.agency], ['Discipline', p.disciplines.map(cap).join(', ')]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-      // rows like the old project pages: a wide piece takes the row, squarer ones go two to a
-      // row at one shared ratio; small, phone-shaped and `bg` pieces sit contained in a panel
-      const items = p.assets.map((id, i) => {
-        const a = assets[id], m = a.media, w = m.width || 1600, h = m.height || 1200, r = w / h;
-        const small = Math.max(w, h) <= 1200, tall = r < .8;
-        return { id, a, m, w, h, r, n: i + 1, full: r >= 1.5 && !small, panel: small || tall || !!m.bg || r < .85 || r > 1.2 };
-      });
-      const fig = (it, style) => {
-        const { a, m, w, h, r } = it;
-        let inner;
-        if (m.type === 'placeholder') inner = `<span class="tile__ph">${esc(m.label || a.title)}</span>`;
-        else if (m.type === 'video') inner = `<video muted loop playsinline preload="none" poster="${m.poster || m.thumb}" data-src="${m.src}"></video>`;
-        else inner = `<img src="${m.thumb || m.src}" data-src="${m.src}" alt="${esc(a.title)}" decoding="async">`;
-        const panel = it.panel && !it.full;
-        const cls = `cs__media${panel ? ` cs__media--panel${it.r < .8 ? ' is-tall' : ''}` : ''}`;
-        const ms = panel ? `${m.bg ? `background:${m.bg};` : ''}--w:${r >= 1.4 ? 64 : 56}%` : `${it.full ? `aspect-ratio:${w}/${h};` : ''}${m.bg ? `background:${m.bg}` : ''}`;   // a pair cell takes the row's ratio from CSS
-        return `<figure class="cs__fig" data-id="${it.id}" data-n="${it.n}"${style ? ` style="${style}"` : ''}><div class="${cls}" style="${ms}">${inner}</div><figcaption class="cs__cap"><span>${esc(a.title)}</span><span>${esc(a.caption || '')}</span></figcaption></figure>`;
+      // Rows: a project's `layout` (the v1 page's rows, src/work.mjs) first, then any piece
+      // it leaves out by rule: a wide piece takes the row, squarer ones go two to a row at
+      // one shared ratio; small, phone-shaped and `bg` pieces sit contained in a panel.
+      const nOf = Object.fromEntries(p.assets.map((id, i) => [id, i + 1]));
+      const media = (a) => {
+        const m = a.media;
+        if (m.type === 'placeholder') return `<span class="tile__ph">${esc(m.label || a.title)}</span>`;
+        if (m.type === 'video') return `<video muted loop playsinline preload="none" poster="${m.poster || m.thumb}" data-src="${m.src}"></video>`;
+        return `<img src="${m.thumb || m.src}" data-src="${m.src}" alt="${esc(a.title)}" decoding="async">`;
       };
-      const rows = [];
+      // a piece on its own: `ar` fixes the cell's ratio (pairs), else the piece's own
+      const piece = (id, { ar = null, panel = false, w = 0 } = {}) => {
+        const a = assets[id], m = a.media, r = (m.width || 1600) / (m.height || 1200);
+        const cls = `cs__media${panel ? ` cs__media--panel${r < .8 ? ' is-tall' : ''}` : ''}`;
+        const st = panel ? `${m.bg ? `background:${m.bg};` : ''}--w:${w || (r >= 1.4 ? 64 : 56)}%` : `aspect-ratio:${ar || `${m.width}/${m.height}`}${m.bg ? `;background:${m.bg}` : ''}`;
+        return `<figure class="cs__fig" data-id="${id}" data-n="${nOf[id]}"><div class="${cls}" style="${st}">${media(a)}</div></figure>`;
+      };
+      // a v1 panel: a colour with its kids centred, each a piece of its own
+      const panelCell = ({ bg, w, h, kids, gap }) => `<div class="cs__fig-panel"><div class="cs__media cs__media--v1" style="aspect-ratio:${w}/${h};background:${bg};gap:${(gap / w * 100).toFixed(2)}%">${kids.map((k) => `<figure class="cs__fig cs__kid" data-id="${k.id}" data-n="${nOf[k.id]}" style="width:${(k.w / w * 100).toFixed(2)}%;aspect-ratio:${k.w}/${k.h};border-radius:${k.br}px">${media(assets[k.id])}</figure>`).join('')}</div></div>`;
+      const rows = [], placed = new Set();
+      for (const row of p.layout || []) {
+        const pair = row.cells.length > 1 || row.w < 1000;
+        rows.push(`<div class="cs__row cs__row--${pair ? 'pair' : 'full'}">${row.cells.map((c) => { if (c.panel) { c.panel.kids.forEach((k) => placed.add(k.id)); return panelCell(c.panel); } placed.add(c.id); return piece(c.id, { ar: pair ? `${row.w}/${row.h}` : null }); }).join('')}</div>`);
+      }
+      const items = p.assets.filter((id) => !placed.has(id)).map((id) => {
+        const m = assets[id].media, w = m.width || 1600, h = m.height || 1200, r = w / h;
+        const small = Math.max(w, h) <= 1200, tall = r < .8;
+        return { id, r, full: r >= 1.5 && !small, panel: small || tall || !!m.bg || r < .85 || r > 1.2 };
+      });
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        if (it.full) { rows.push(`<div class="cs__row cs__row--full">${fig(it)}</div>`); continue; }
+        if (it.full) { rows.push(`<div class="cs__row cs__row--full">${piece(it.id)}</div>`); continue; }
         const pair = [it]; if (items[i + 1] && !items[i + 1].full) pair.push(items[++i]);
-        // the row's shared ratio: the pieces' own, nudged towards square; panels take it as is
         const own = pair.filter((x) => !x.panel).map((x) => x.r);
         const ar = own.length ? clamp(own.reduce((s, x) => s + x, 0) / own.length, .85, 1.15) : 1;
-        rows.push(`<div class="cs__row cs__row--pair" style="--ar:${ar.toFixed(3)}">${pair.map((x) => fig(x)).join('')}</div>`);
+        rows.push(`<div class="cs__row cs__row--pair">${pair.map((x) => piece(x.id, { ar: ar.toFixed(3), panel: x.panel })).join('')}</div>`);
       }
       list.innerHTML = rows.join('');
       thumbs.innerHTML = side.innerHTML = p.assets.map((id, i) => { const x = assets[id]; return `<button type="button" class="lb__thumb" data-n="${i + 1}" role="listitem" aria-label="${esc(x.title)} ${i + 1} of ${p.assets.length}">${x.media.thumb ? `<img src="${x.media.thumb}" alt="" draggable="false">` : ''}</button>`; }).join('');
@@ -1249,8 +1262,8 @@
       if (!cur) return;
       const p = projectById[cur.project];
       const line = scroll.scrollTop + scroll.clientHeight * .38;
-      let n = 0, rowTop = -1;
-      for (const f of figs()) { if (f.offsetTop > line) break; if (f.offsetTop !== rowTop) { n = +f.dataset.n; rowTop = f.offsetTop; } }   // the first piece of a row stands for the row
+      let n = 0;
+      for (const r of rowsOf()) { if (r.top > line) break; n = r.n; }
       if (n === cur.n) return;
       cur.n = n;
       const N = p.assets.length, shown = Math.max(1, n);   // above the first piece the header counts as piece 1
@@ -1349,12 +1362,15 @@
       document.title = state.view === 'grid' ? 'NO/ONES/WATCHING' : `${state.view === 'list' ? 'Index' : 'Info'} · NO/ONES/WATCHING`;
       if (doPush) push();
     }
-    // left/right: the previous or next piece of this project (the foot of the page moves on)
+    // left/right: the previous or next row of pieces (a pair or a panel's kids share a row)
     function step(dir) {
       if (!cur) return;
-      const N = figs().length; if (!N) return;
-      const n = clamp((cur.n < 1 ? (dir > 0 ? 0 : 1) : cur.n) + dir, 1, N);
-      go(yOf(n));
+      const rows = rowsOf().map((r) => r.n);
+      if (!rows.length) return;
+      let i = -1;
+      for (let k = 0; k < rows.length; k++) if (rows[k] <= Math.max(1, cur.n)) i = k;   // the row the current piece is in
+      const j = clamp(cur.n < 1 ? (dir > 0 ? 0 : 0) : i + dir, 0, rows.length - 1);
+      go(yOf(rows[j]));
     }
 
     $('cs-close').addEventListener('click', () => close());

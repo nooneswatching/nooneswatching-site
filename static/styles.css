@@ -469,11 +469,11 @@ body:not([data-view="grid"]) .dock { opacity: 0; pointer-events: none; }
 .cs__meta { display: flex; flex-wrap: wrap; gap: 12px 48px; margin-top: 32px; font-size: 14px; line-height: 1.2; }
 .cs__meta div { display: flex; flex-direction: column; gap: 5px; }
 .cs__meta dt { font-size: 12px; color: var(--ink-45); }
-.cs__list { display: flex; flex-direction: column; gap: 16px; }
+.cs__list { display: flex; flex-direction: column; gap: 8px; }   /* v1 gutter */
 /* Rows like the old project pages: a wide piece (ratio 1.5 and up) takes the row, squarer
    pieces go two to a row at one shared ratio. Small pieces, phone-shaped pieces and any
    with a `bg` sit contained in a panel instead of filling their cell. */
-.cs__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.cs__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .cs__row--pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a panel image's natural width must not widen its column */
 .cs__row--pair .cs__media { aspect-ratio: var(--ar, 1); }
 .cs__fig { display: flex; flex-direction: column; min-width: 0; }
@@ -484,6 +484,11 @@ body:not([data-view="grid"]) .dock { opacity: 0; pointer-events: none; }
 .cs__media--panel { background: var(--cs-panel); display: flex; align-items: center; justify-content: center; }
 .cs__media--panel > img, .cs__media--panel > video { position: absolute; inset: 0; margin: auto; width: var(--w, 60%); height: auto; max-height: 86%; object-fit: contain; border-radius: 8px; }
 .cs__media--panel.is-tall > img, .cs__media--panel.is-tall > video { width: auto; height: 86%; max-width: 86%; }
+/* a v1 panel: kids centred at their design share of the width, the media covering each */
+.cs__fig-panel { min-width: 0; }
+.cs__media--v1 { display: flex; align-items: center; justify-content: center; }
+.cs__kid { position: relative; flex: none; overflow: hidden; }
+.cs__kid > img, .cs__kid > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cs__cap { display: none; }   /* no labels under the pieces (Dec 2026); the title stays in the thumb's aria-label */
 .cs__next { margin-top: 80px; border-top: 1px solid var(--line-strong); padding-top: 24px; }
 .cs__next a { display: flex; align-items: center; gap: 24px; padding: 12px 0; }
@@ -616,8 +621,8 @@ body[data-view="grid"].lenis-stopped, html.lenis body[data-view="grid"] { height
   .cs__title { font-size: 36px; }
   .cs__desc { margin-top: 20px; font-size: 17px; line-height: 26px; }
   .cs__meta { gap: 10px 28px; margin-top: 24px; }
-  .cs__list { gap: 10px; }
-  .cs__row { gap: 10px; }
+  .cs__list { gap: 8px; }
+  .cs__row { gap: 8px; }
   .cs__row--pair { grid-template-columns: 1fr; }   /* stacked on phones, like the old pages */
   .cs__next { margin-top: 72px; }
   .cs__next a { gap: 16px; }

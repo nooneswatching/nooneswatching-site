@@ -103,9 +103,16 @@ An experiment after benbarry.com: a tile that belongs to a project no longer ope
 slider but a scrolling case study page over the blurred, zoomed canvas (`#cs`, built by
 `caseStudy()` in build.mjs, `cs` module and `openPiece()` router in main.js, `.cs__*` in
 styles.css). Header (client, year, title, description, role/agency/discipline), the pieces
-in rows like the old project pages (a wide piece, ratio 1.5 and up, takes the row; squarer
-ones go two to a row at one shared ratio; small, phone-shaped and `bg` pieces sit contained
-in a grey panel, `--cs-panel`; stacked on phones; 16px gutters, 10 on phones; no captions) and a "Next project" foot.
+in rows, no captions, 8px gutters like v1, and a "Next project" foot. The six projects that
+had a v1 page carry that page's rows as `layout` in work.mjs (`F`/`R`/`P`/`K` helpers:
+full rows, pairs, coloured panels with centred kids at their design share of the width),
+copied from v1's `src/data.mjs` (git `main`); pieces v1 lacked (Frame.io's GA set) and
+projects without a layout are laid out by rule: a wide piece (ratio 1.5 and up) takes the
+row, squarer ones go two to a row at one shared ratio, small, phone-shaped and `bg` pieces
+sit contained in a grey panel (`--cs-panel`). Pairs stack on phones. A pair's cells and a
+panel's kids share a row: its first piece stands for it in the count, the strip and the URL,
+and left/right step by row. Where v1 paired a piece with one not in this set (Frame.io's
+Emission, Pixel's Lottie, Gotcha's icon sheet) the piece sits alone in a half cell.
 The page is full browser width: a sticky column of 90px thumbs on the left (count above,
 inactive thumbs at 25%, like in-house.framer.website) and the content beside it; phones
 drop the column and keep the lightbox-style bottom bar (count, arrows, strip). Singles still open the lightbox; its "From <project> ↗" link opens the case
