@@ -128,13 +128,19 @@ router.
 
 ### Layout tool
 `npm run dev`, then http://localhost:3000/__layout (scripts/layout-tool.html, served by
-scripts/serve.mjs, never built into dist/). Pick a project, drag its pieces into full rows,
-pairs or colour panels (bg, panel size, each kid's size and radius), preview in the real
-page beside it (the page re-lays itself out on a `cs-layout` postMessage), then "Save to
-work.mjs" writes the `layout: [...]` into that project (replacing one that is there) and
-rebuilds. "Rows by rule" starts from the page's automatic rows; "Show code" gives the
-same text to paste by hand. Sizes are v1 design sizes and only set ratios; colours that
-match a constant (DARK, GOTCHA, GREY, TEAL, DJ) come out as that constant.
+scripts/serve.mjs, never built into dist/; reads and writes through scripts/layout-store.mjs).
+One list per project: its pieces in order (drag to reorder, title, caption, cover, remove:
+a removed piece becomes a single with the project's client, year and disciplines), and
+for each piece four icons: Full (a row of its own), Half (two share a row), Inset (sits
+contained on a colour, with a colour field) and Join (same panel as the piece above, for
+the Pixel-style phone rows). Singles and media files nothing refers to can be added from
+the drawers below the list. The preview is the real page (it re-lays itself out on a
+`cs-layout` postMessage). Save rewrites that project's `assets`, `cover` and `layout` in
+work.mjs, moves singles in or out, runs media.mjs for new files, and rebuilds. Sizes in a
+saved layout are kept when a piece's mode is unchanged; new insets get v1's shares (phones
+41% of the panel, wide pieces 75% or 60%, the rest 55% or 45%). Colours matching a constant
+(DARK, GOTCHA, GREY, TEAL, DJ) come out as that constant. Pieces are one line each in
+`assets` and `singles` because the store parses those lines: keep them that way.
 
 ## Deployment
 Production = `main` = nooneswatching.me. v3 work lives on a dev branch; the project's

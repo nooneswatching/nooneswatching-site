@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Case study layouts · NO/ONES/WATCHING</title>
+<title>Projects · NO/ONES/WATCHING</title>
 <style>
-  /* Dev tool, served by scripts/serve.mjs at /__layout. Arrange a project's pieces into the
-     rows of its case study page (full, pairs, colour panels), preview in the real page and
-     write the result into src/work.mjs. */
-  :root { color-scheme: dark; --bg: #0b0b0c; --panel: #151517; --line: rgba(255,255,255,.08); --ink: #fff; --ink2: rgba(255,255,255,.5); --ink3: rgba(255,255,255,.3); --acc: #8ab4ff; --r: 10px; }
+  /* Dev tool, served by scripts/serve.mjs at /__layout. One list per project: its pieces in
+     order (drag to reorder, title, caption, cover, remove), each with its layout (full, half,
+     inset, join) and, for insets, a background colour. Singles and unused files can be added.
+     The preview is the real page. Save writes src/work.mjs (scripts/layout-store.mjs). */
+  :root { color-scheme: dark; --bg: #0b0b0c; --panel: #141416; --line: rgba(255,255,255,.08); --ink: #fff; --ink2: rgba(255,255,255,.5); --ink3: rgba(255,255,255,.28); --acc: #8ab4ff; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, "PP Neue Montreal", Inter, system-ui, sans-serif; display: grid; grid-template-rows: 48px 1fr; overflow: hidden; }
@@ -17,269 +18,302 @@
   button:hover { background: rgba(255,255,255,.14); }
   button.primary { background: var(--ink); color: #111; border-color: transparent; }
   button.primary:hover { background: #ddd; }
-  button.sm { padding: 2px 7px; font-size: 12px; border-radius: 6px; }
   button.quiet { background: none; border-color: transparent; color: var(--ink2); }
   button.quiet:hover { color: var(--ink); background: rgba(255,255,255,.08); }
-  button.on { background: var(--ink); color: #111; }
-  select, input[type=text], input[type=number] { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; }
-  input[type=number] { width: 64px; }
-  input[type=color] { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+  select, input[type=text] { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; }
   .top { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .top .grow { flex: 1; }
-  .top .status { color: var(--ink2); font-size: 12px; }
-  .top .status.err { color: #ff8a8a; }
-  .main { display: grid; grid-template-columns: 180px minmax(380px, 1fr) minmax(0, 48%); min-height: 0; }
-  .tray, .editor, .preview { min-height: 0; overflow: auto; }
-  .tray { border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .tray h2, .editor h2 { font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); margin: 0 0 4px; }
-  .thumb { position: relative; border-radius: 6px; overflow: hidden; background: #222; cursor: grab; border: 1px solid var(--line); }
-  .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .status { color: var(--ink2); font-size: 12px; }
+  .status.err { color: #ff8a8a; }
+  .main { display: grid; grid-template-columns: minmax(520px, 1fr) minmax(0, 46%); min-height: 0; }
+  .list, .preview { min-height: 0; }
+  .list { overflow: auto; padding: 14px 16px 120px; border-right: 1px solid var(--line); }
+  h2 { font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); margin: 18px 0 8px; display: flex; align-items: center; gap: 10px; }
+  h2:first-child { margin-top: 0; }
+  h2 .count { color: var(--ink3); letter-spacing: 0; text-transform: none; }
+  /* a piece */
+  .piece { display: grid; grid-template-columns: 18px 96px 1fr auto; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); margin-bottom: 6px; }
+  .piece.drag { opacity: .4; }
+  .piece.over-before { box-shadow: 0 -3px 0 0 var(--acc); }
+  .piece.over-after { box-shadow: 0 3px 0 0 var(--acc); }
+  .handle { color: var(--ink3); cursor: grab; text-align: center; font-size: 16px; user-select: none; }
+  .thumb { position: relative; height: 64px; border-radius: 6px; overflow: hidden; background: #222; }
+  .thumb img, .thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
   .thumb .n { position: absolute; left: 4px; top: 4px; font-size: 10px; background: rgba(0,0,0,.6); border-radius: 4px; padding: 1px 5px; }
-  .thumb .t { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: 10px; background: linear-gradient(transparent, rgba(0,0,0,.7)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tray .thumb { height: 72px; }
-  .tray .thumb.ph { display: grid; place-items: center; color: var(--ink2); font-size: 11px; }
-  .tray .empty { color: var(--ink3); font-size: 12px; padding: 8px 0; }
-  .editor { padding: 12px 16px 80px; border-right: 1px solid var(--line); }
-  .rows { display: flex; flex-direction: column; }
-  .gap { height: 14px; margin: 2px 0; border-radius: 4px; transition: background .12s, height .12s; }
-  .gap.over { background: rgba(138,180,255,.35); height: 28px; }
-  .row { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
-  .row.over { border-color: var(--acc); }
-  .row__bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .row__bar .idx { color: var(--ink2); width: 22px; font-variant-numeric: tabular-nums; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; background: none; }
-  .seg button.on { background: var(--ink); color: #111; }
-  .row__ratio { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); }
-  .row__ratio input { width: 56px; }
-  .row__cells { display: grid; gap: 8px; }
-  .row--pair .row__cells { grid-template-columns: 1fr 1fr; }
-  .cell { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; min-height: 90px; display: flex; flex-direction: column; gap: 6px; }
-  .cell.slot { align-items: center; justify-content: center; color: var(--ink3); cursor: default; }
-  .cell.over, .kids.over { border-color: var(--acc); background: rgba(138,180,255,.08); }
-  .cell .thumb { height: 110px; }
-  .cell__bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .cell__bar .f { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); }
-  .cell__bar input[type=text] { width: 120px; }
-  .cell__bar .sp { flex: 1; }
-  .kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; min-height: 40px; }
-  .kid { display: flex; flex-direction: column; gap: 4px; }
-  .kid .thumb { height: 70px; }
-  .kid .f { display: flex; gap: 3px; align-items: center; font-size: 11px; color: var(--ink2); }
-  .kid .f input { width: 46px; padding: 2px 4px; font-size: 11px; }
-  .kids .hint { grid-column: 1 / -1; color: var(--ink3); font-size: 11px; text-align: center; align-self: center; }
+  .thumb.ph { display: grid; place-items: center; color: var(--ink2); font-size: 11px; padding: 4px; text-align: center; }
+  .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .text input { width: 100%; background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; margin-left: -7px; }
+  .text input:hover { border-color: var(--line); }
+  .text input:focus { outline: none; border-color: var(--ink2); background: rgba(255,255,255,.04); }
+  .text input.cap { color: var(--ink2); font-size: 12px; }
+  .text .cover { font-size: 11px; color: var(--ink2); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .text .cover input { width: auto; margin: 0; }
+  .ctl { display: flex; align-items: center; gap: 4px; }
+  .ico { width: 32px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 6px; background: none; border: 1px solid transparent; color: var(--ink2); }
+  .ico:hover { background: rgba(255,255,255,.08); color: var(--ink); }
+  .ico.on { background: var(--ink); color: #111; }
+  .ico svg { width: 18px; height: 14px; display: block; }
+  .ico[disabled] { opacity: .25; pointer-events: none; }
+  .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+  .bg { display: inline-flex; align-items: center; gap: 4px; }
+  .bg input[type=text] { width: 94px; padding: 3px 6px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+  .bg input[type=color] { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+  .bg.off { visibility: hidden; }
+  .remove { margin-left: 4px; }
+  /* add pieces */
+  .add { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .add .card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); cursor: pointer; }
+  .add .card:hover { border-color: var(--ink2); }
+  .add .thumb { height: 76px; border-radius: 0; }
+  .add .cap { padding: 5px 7px; font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .add .cap b { display: block; color: var(--ink); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { color: var(--ink3); font-size: 12px; }
+  details summary { cursor: pointer; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary h2::after { content: '+'; color: var(--ink3); }
+  details[open] summary h2::after { content: '–'; }
   .preview { position: relative; background: #000; overflow: hidden; }
-  .preview iframe { width: 1280px; height: 100%; border: 0; display: block; transform-origin: 0 0; }   /* a desktop-width page, scaled to fit (sized by script) */
+  .preview iframe { width: 1280px; height: 100%; border: 0; display: block; transform-origin: 0 0; }
   .preview .note { position: absolute; left: 10px; bottom: 10px; font-size: 11px; color: var(--ink2); background: rgba(0,0,0,.6); padding: 3px 8px; border-radius: 6px; pointer-events: none; }
-  .help { color: var(--ink3); font-size: 12px; margin: 10px 0 14px; }
+  .help { color: var(--ink3); font-size: 12px; margin: 0 0 12px; }
   dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; width: min(720px, 90vw); }
   dialog pre { font: 11px/1.5 ui-monospace, Menlo, monospace; white-space: pre; overflow: auto; max-height: 60vh; background: #000; padding: 12px; border-radius: 8px; }
 </style>
 </head>
 <body>
 <div class="top">
-  <strong>Case study layouts</strong>
+  <strong>Projects</strong>
   <select id="project"></select>
-  <button id="auto" title="Lay every piece out by the page's rule, as a starting point">Rows by rule</button>
-  <button id="clear" title="Empty the rows; every piece goes back to the tray">Clear</button>
   <span class="grow"></span>
   <span class="status" id="status"></span>
-  <button id="code">Show code</button>
-  <button id="save" class="primary">Save to work.mjs</button>
+  <button id="code" class="quiet">Code</button>
+  <button id="save" class="primary">Save</button>
 </div>
 <div class="main">
-  <aside class="tray">
-    <h2>Not placed</h2>
-    <div id="tray"></div>
-  </aside>
-  <section class="editor">
-    <p class="help">Drag a piece from the tray into a gap for a full row, into a pair's empty half, or onto a panel to add it there. Click a piece in the tray to add it as a full row. Sizes are design sizes (1047 wide, pairs 519) and only set ratios.</p>
-    <div class="rows" id="rows"></div>
+  <section class="list">
+    <h2>Pieces <span class="count" id="count"></span></h2>
+    <p class="help">Drag to reorder: the page follows this order. Full takes a row, two Halves share one, Inset sits on a colour. Join puts an inset in the same panel as the piece above.</p>
+    <div id="pieces"></div>
+    <details id="addSingles"><summary><h2>Add from singles <span class="count" id="singlesCount"></span></h2></summary><div class="add" id="singles"></div></details>
+    <details id="addFiles"><summary><h2>Add from unused files <span class="count" id="filesCount"></span></h2></summary><div class="add" id="files"></div></details>
   </section>
   <section class="preview">
     <iframe id="frame" title="Preview"></iframe>
-    <div class="note">Live preview in the real page. Saved rows survive a reload; unsaved ones do not.</div>
+    <div class="note">The real page, live. Save to keep.</div>
   </section>
 </div>
-<dialog id="dlg"><p style="margin:0 0 8px;color:var(--ink2)">Paste into the project in src/work.mjs (Save does this for you).</p><pre id="codeOut"></pre><p style="margin:10px 0 0;text-align:right"><button id="copy">Copy</button> <button id="closeDlg">Close</button></p></dialog>
+<dialog id="dlg"><pre id="codeOut"></pre><p style="margin:10px 0 0;text-align:right"><button id="copy">Copy</button> <button id="closeDlg">Close</button></p></dialog>
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const ICON = {
+    full: '<svg viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="2" fill="currentColor"/></svg>',
+    half: '<svg viewBox="0 0 18 14"><rect x="1" y="1" width="7" height="12" rx="2" fill="currentColor"/><rect x="10" y="1" width="7" height="12" rx="2" fill="currentColor" opacity=".35"/></svg>',
+    inset: '<svg viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="2" fill="currentColor" opacity=".35"/><rect x="5" y="4" width="8" height="6" rx="1" fill="currentColor"/></svg>',
+    join: '<svg viewBox="0 0 18 14"><rect x="3" y="1" width="12" height="12" rx="2" fill="currentColor" opacity=".35"/><rect x="5" y="4" width="3.5" height="6" rx="1" fill="currentColor"/><rect x="9.5" y="4" width="3.5" height="6" rx="1" fill="currentColor"/></svg>',
+  };
+  const COLOURS = { '#1e1e1e': 'DARK', '#e3e8e8': 'GOTCHA', 'rgb(188, 187, 187)': 'GREY', 'rgb(62, 81, 81)': 'TEAL', 'rgb(240, 240, 240)': 'DJ' };
+  const FULL = [1047, 589], PAIR = [519, 520], FULL_PANEL = [1047, 708];
+
   const data = await (await fetch('/__layout/data')).json();
   const assets = Object.fromEntries(data.assets.map((a) => [a.id, a]));
   const projects = data.projects;
-  const COLOURS = { '#1e1e1e': 'DARK', '#e3e8e8': 'GOTCHA', 'rgb(188, 187, 187)': 'GREY', 'rgb(62, 81, 81)': 'TEAL', 'rgb(240, 240, 240)': 'DJ' };
-  const FULL = [1047, 589], PAIR = [519, 520];
+  let unused = data.unused;
+  let project = null, pieces = [], cover = null, removed = [], dirty = false;
+  // pieces: [{ id, title, caption, mode: 'full'|'half', inset: bool, join: bool, bg, keep: {...sizes from the file} }]
 
-  let project = null, rows = [], dirty = false;
   const status = (t, err = false) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
-  const ratio = (id) => { const m = assets[id].media; return (m.width || 1600) / (m.height || 1200); };
-  const placed = () => new Set(rows.flatMap((r) => r.cells.flatMap((c) => (c.panel ? c.panel.kids.map((k) => k.id) : [c.id]))));
-  const unplaced = () => project.assets.filter((id) => !placed().has(id));
-  const nOf = (id) => project.assets.indexOf(id) + 1;
-  const isPair = (r) => r.cells.length > 1 || r.w < 1000;
-  const kidFor = (id, pw, share) => { const w = Math.round(pw * share); return { id, w, h: Math.round(w / ratio(id)), br: 8 }; };
-  const panelFor = (id, pair) => { const [w, h] = pair ? PAIR : [1047, 708]; return { panel: { bg: '#1e1e1e', w, h, kids: [kidFor(id, w, pair ? .6 : .75)], gap: 0 } }; };
+  const mediaOf = (id) => assets[id] ? assets[id].media : unusedMedia(id);
+  const unusedMedia = (id) => { const u = unused.find((x) => x.id === id); return u ? { type: u.type, src: u.src, width: u.width || 1600, height: u.height || 1200, thumb: u.type === 'image' ? u.src : null, poster: null, bg: null } : null; };
+  const ratio = (id) => { const m = mediaOf(id); return (m.width || 1600) / (m.height || 1200); };
+  const toHex = (c) => { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c); if (m) return '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join(''); return /^#[0-9a-f]{6}$/i.test(c) ? c : '#1e1e1e'; };
 
-  // ---- the page's rule, as a starting point --------------------------------------
-  function byRule() {
-    const items = project.assets.map((id) => { const m = assets[id].media, w = m.width || 1600, h = m.height || 1200, r = w / h; const small = Math.max(w, h) <= 1200; return { id, r, full: r >= 1.5 && !small, panel: small || r < .8 || !!m.bg || r < .85 || r > 1.2 }; });
-    const out = [];
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      if (it.full) { out.push({ cells: [{ id: it.id }], w: FULL[0], h: FULL[1] }); continue; }
-      const pair = [it]; if (items[i + 1] && !items[i + 1].full) pair.push(items[++i]);
-      out.push({ cells: pair.map((x) => (x.panel ? panelFor(x.id, true) : { id: x.id })), w: PAIR[0], h: PAIR[1] });
+  // ---- the file's layout -> per-piece modes, and back ---------------------------------
+  function fromLayout(layout, ids) {
+    const map = {};
+    for (const row of layout || []) {
+      const pair = row.cells.length > 1 || row.w < 1000;
+      for (const c of row.cells) {
+        if (c.panel) c.panel.kids.forEach((k, i) => { map[k.id] = { mode: pair ? 'half' : 'full', inset: true, join: i > 0, bg: c.panel.bg, keep: { kid: { w: k.w, h: k.h, br: k.br }, panel: { w: c.panel.w, h: c.panel.h, gap: c.panel.gap }, row: { w: row.w, h: row.h } } }; });
+        else map[c.id] = { mode: pair ? 'half' : 'full', inset: false, join: false, bg: '#1e1e1e', keep: { row: { w: row.w, h: row.h } } };
+      }
     }
-    return out;
+    return ids.map((id) => map[id] || byRule(id));
   }
-
-  // ---- code out --------------------------------------------------------------------
+  function byRule(id) {
+    const m = mediaOf(id), r = ratio(id), small = Math.max(m.width, m.height) <= 1200;
+    const full = r >= 1.5 && !small, inset = !full && (small || r < .85 || r > 1.2 || !!m.bg);
+    return { mode: full ? 'full' : 'half', inset, join: false, bg: m.bg || '#1e1e1e', keep: null };
+  }
+  const kidDefault = (id, pw, pair) => {
+    const r = ratio(id);
+    const share = r < .8 ? .41 : r > 1.4 ? (pair ? .6 : .75) : (pair ? .45 : .55);   // phones, wide pieces, the rest (v1's shares)
+    const w = Math.round(pw * share);
+    return { w, h: Math.round(w / r), br: r < .8 ? 16 : 8 };
+  };
+  function toLayout() {
+    const rows = [];
+    let open = null;   // a pair row waiting for its second cell
+    const cellOf = (p, pair) => {
+      if (!p.inset) return { id: p.id };
+      const k = p.keep && p.keep.kid, pn = p.keep && p.keep.panel;
+      const [w, h] = pn ? [pn.w, pn.h] : pair ? PAIR : FULL_PANEL;
+      return { panel: { bg: p.bg, w, h, kids: [{ id: p.id, ...(k || kidDefault(p.id, w, pair)) }], gap: pn ? pn.gap : 0 } };
+    };
+    for (const p of pieces) {
+      if (p.inset && p.join) {
+        // into the panel of the piece above (the last cell placed)
+        const row = rows[rows.length - 1], cell = row && row.cells[row.cells.length - 1];
+        if (cell && cell.panel) { const k = p.keep && p.keep.kid; cell.panel.kids.push({ id: p.id, ...(k || kidDefault(p.id, cell.panel.w, row.cells.length > 1 || row.w < 1000)) }); if (!cell.panel.gap) cell.panel.gap = Math.round(cell.panel.w * .038); continue; }
+      }
+      if (p.mode === 'full') { open = null; const r = p.keep && p.keep.row; rows.push({ cells: [cellOf(p, false)], w: r ? r.w : FULL[0], h: r ? r.h : FULL[1] }); continue; }
+      if (open) { open.cells.push(cellOf(p, true)); open = null; continue; }
+      const r = p.keep && p.keep.row;
+      open = { cells: [cellOf(p, true)], w: r && r.w < 1000 ? r.w : PAIR[0], h: r && r.w < 1000 ? r.h : PAIR[1] };
+      rows.push(open);
+    }
+    return rows;
+  }
   const colour = (c) => (COLOURS[c] ? COLOURS[c] : `'${c}'`);
   const cellCode = (c) => (c.panel ? `P(${colour(c.panel.bg)}, ${c.panel.w}, ${c.panel.h}, [${c.panel.kids.map((k) => `K('${k.id}', ${k.w}, ${k.h}${k.br ? `, ${k.br}` : ''})`).join(', ')}]${c.panel.gap ? `, ${c.panel.gap}` : ''})` : `'${c.id}'`);
   function code() {
+    const rows = toLayout();
     const lines = rows.map((r) => {
-      if (!isPair(r)) { const c = cellCode(r.cells[0]); return r.cells[0].panel || r.w !== FULL[0] || r.h !== FULL[1] ? `F(${c}, ${r.w}, ${r.h})` : `F(${c})`; }
-      const cells = r.cells.map(cellCode); if (cells.length === 1) cells.push('null');
-      return `R(${cells.join(', ')}${r.w !== PAIR[0] || r.h !== PAIR[1] || cells[1] === 'null' ? `, ${r.w}, ${r.h}` : ''})`;
+      const pair = r.cells.length > 1 || r.w < 1000;
+      if (!pair) { const c = cellCode(r.cells[0]); return r.cells[0].panel || r.w !== FULL[0] || r.h !== FULL[1] ? `F(${c}, ${r.w}, ${r.h})` : `F(${c})`; }
+      const cells = r.cells.map(cellCode), custom = r.w !== PAIR[0] || r.h !== PAIR[1];
+      if (cells.length === 1 && custom) cells.push('null');
+      return `R(${cells.join(', ')}${custom ? `, ${r.w}, ${r.h}` : ''})`;
     });
     return `layout: [\n${lines.map((l) => `  ${l},`).join('\n')}\n],`;
   }
 
-  // ---- render ----------------------------------------------------------------------
-  const thumb = (id, extra = '') => { const a = assets[id], m = a.media; return `<div class="thumb${m.thumb ? '' : ' ph'}" draggable="true" data-id="${id}" ${extra}>${m.thumb ? `<img src="${m.thumb}" alt="" draggable="false">` : esc(a.title)}<span class="n">${nOf(id)}</span><span class="t">${esc(a.title)}</span></div>`; };
+  // ---- render --------------------------------------------------------------------------
+  const thumb = (id, n) => { const m = mediaOf(id); if (!m || m.type === 'placeholder') return `<div class="thumb ph">${esc(m && m.label || id)}</div>`; const src = m.thumb || m.poster || m.src; return `<div class="thumb">${m.type === 'video' && !m.thumb && !m.poster ? `<video src="${src}" muted preload="metadata"></video>` : `<img src="${src}" alt="" draggable="false">`}${n ? `<span class="n">${n}</span>` : ''}</div>`; };
   function render() {
-    $('tray').innerHTML = unplaced().map((id) => thumb(id, 'data-from="tray"')).join('') || '<p class="empty">Every piece is placed.</p>';
-    const rowsEl = $('rows');
-    rowsEl.innerHTML = rows.map((r, i) => {
-      const pair = isPair(r);
-      const cells = r.cells.map((c, ci) => {
-        const at = `data-row="${i}" data-cell="${ci}"`;
-        if (c.panel) {
-          const p = c.panel;
-          return `<div class="cell cell--panel" ${at}>
-            <div class="cell__bar"><button class="sm on" data-act="unpanel" ${at}>Panel</button>
-              <span class="f">bg <input type="text" value="${esc(p.bg)}" data-act="bg" ${at}><input type="color" value="${toHex(p.bg)}" data-act="bgpick" ${at}></span>
-              <span class="f">size <input type="number" value="${p.w}" data-act="pw" ${at}>×<input type="number" value="${p.h}" data-act="ph" ${at}></span>
-              <span class="f">gap <input type="number" value="${p.gap}" data-act="gap" ${at}></span></div>
-            <div class="kids" ${at}>${p.kids.map((k, ki) => `<div class="kid">${thumb(k.id, `data-from="kid" ${at} data-kid="${ki}"`)}<div class="f">w <input type="number" value="${k.w}" data-act="kw" ${at} data-kid="${ki}"> h <input type="number" value="${k.h}" data-act="kh" ${at} data-kid="${ki}"> r <input type="number" value="${k.br}" data-act="kbr" ${at} data-kid="${ki}"><button class="sm quiet" data-act="unkid" ${at} data-kid="${ki}" title="Back to the tray">✕</button></div></div>`).join('')}<span class="hint">drop a piece here to add it to the panel</span></div>
-          </div>`;
-        }
-        return `<div class="cell" ${at}>${thumb(c.id, `data-from="cell" ${at}`)}<div class="cell__bar"><button class="sm" data-act="panel" ${at}>Panel</button><span class="f">${pair ? 'row ratio' : 'own ratio'}</span><span class="sp"></span><button class="sm quiet" data-act="uncell" ${at} title="Back to the tray">✕</button></div></div>`;
-      });
-      if (pair && r.cells.length === 1) cells.push(`<div class="cell slot" data-row="${i}" data-cell="1">drop a piece to pair</div>`);
-      return `<div class="gap" data-gap="${i}"></div><div class="row row--${pair ? 'pair' : 'full'}" data-row="${i}">
-        <div class="row__bar"><span class="idx">${i + 1}</span>
-          <span class="seg"><button class="${pair ? '' : 'on'}" data-act="full" data-row="${i}">Full</button><button class="${pair ? 'on' : ''}" data-act="pair" data-row="${i}">Pair</button></span>
-          <span class="row__ratio">${pair || r.cells[0].panel ? '' : 'natural ratio'}${pair ? `cells <input type="number" value="${r.w}" data-act="rw" data-row="${i}">×<input type="number" value="${r.h}" data-act="rh" data-row="${i}">` : ''}</span>
-          <span class="grow" style="flex:1"></span>
-          <button class="sm quiet" data-act="up" data-row="${i}">↑</button><button class="sm quiet" data-act="down" data-row="${i}">↓</button><button class="sm quiet" data-act="delrow" data-row="${i}" title="Remove the row; its pieces go back to the tray">✕</button></div>
-        <div class="row__cells">${cells.join('')}</div></div>`;
-    }).join('') + `<div class="gap" data-gap="${rows.length}"></div>`;
+    $('count').textContent = pieces.length;
+    $('pieces').innerHTML = pieces.map((p, i) => {
+      const prev = pieces[i - 1], canJoin = p.inset && prev && prev.inset;
+      return `<div class="piece" draggable="true" data-i="${i}">
+        <span class="handle" title="Drag to reorder">⋮⋮</span>
+        ${thumb(p.id, i + 1)}
+        <div class="text">
+          <input type="text" value="${esc(p.title)}" data-f="title" data-i="${i}" placeholder="Title">
+          <input type="text" class="cap" value="${esc(p.caption)}" data-f="caption" data-i="${i}" placeholder="Caption">
+          <label class="cover"><input type="radio" name="cover" data-f="cover" data-i="${i}" ${cover === p.id ? 'checked' : ''}> cover</label>
+        </div>
+        <div class="ctl">
+          <button class="ico ${p.mode === 'full' && !p.join ? 'on' : ''}" data-act="full" data-i="${i}" title="Full row">${ICON.full}</button>
+          <button class="ico ${p.mode === 'half' && !p.join ? 'on' : ''}" data-act="half" data-i="${i}" title="Half row">${ICON.half}</button>
+          <button class="ico ${p.inset ? 'on' : ''}" data-act="inset" data-i="${i}" title="Inset on a colour">${ICON.inset}</button>
+          <button class="ico ${p.join ? 'on' : ''}" data-act="join" data-i="${i}" title="Same panel as the piece above" ${canJoin ? '' : 'disabled'}>${ICON.join}</button>
+          <span class="bg ${p.inset ? '' : 'off'}"><input type="text" value="${esc(p.bg)}" data-f="bg" data-i="${i}"><input type="color" value="${toHex(p.bg)}" data-f="bgpick" data-i="${i}"></span>
+          <span class="sep"></span>
+          <button class="quiet remove" data-act="remove" data-i="${i}" title="Out of the project: it becomes a single">✕</button>
+        </div>
+      </div>`;
+    }).join('') || '<p class="empty">No pieces. Add some below.</p>';
+    const inList = (id) => pieces.some((p) => p.id === id);
+    const singles = data.assets.filter((a) => !inList(a.id) && (!a.inProject || removed.includes(a.id)));
+    $('singlesCount').textContent = singles.length;
+    $('singles').innerHTML = singles.map((a) => `<div class="card" data-add="${a.id}">${thumb(a.id)}<div class="cap"><b>${esc(a.title)}</b>${esc(a.client)} · ${a.year}${a.projectId ? ` · from ${esc((projects.find((p) => p.id === a.projectId) || {}).title || a.projectId)}` : ''}</div></div>`).join('') || '<p class="empty">No singles left.</p>';
+    const files = unused.filter((u) => !inList(u.id));
+    $('filesCount').textContent = files.length;
+    $('files').innerHTML = files.map((u) => `<div class="card" data-add="${u.id}">${thumb(u.id)}<div class="cap"><b>${esc(u.id)}</b>${u.type} · ${u.ext}${u.width ? ` · ${u.width}×${u.height}` : ''}</div></div>`).join('') || '<p class="empty">Every file in static/assets is in use.</p>';
     preview();
   }
-  function toHex(c) { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c); if (m) return '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join(''); return /^#[0-9a-f]{6}$/i.test(c) ? c : '#1e1e1e'; }
   let previewT = 0;
-  function preview() { clearTimeout(previewT); previewT = setTimeout(() => { const f = $('frame'); if (f.contentWindow) f.contentWindow.postMessage({ type: 'cs-layout', project: project.id, layout: rows }, location.origin); }, 80); }
-  const change = () => { dirty = true; status('Unsaved changes'); render(); };
-
-  // ---- edits -----------------------------------------------------------------------
-  function removeAt(from) {
-    // takes a piece out of wherever it sits; returns its id
-    const r = rows[from.row]; if (!r) return null;
-    if (from.kid != null) { const c = r.cells[from.cell]; const [k] = c.panel.kids.splice(from.kid, 1); if (!c.panel.kids.length) r.cells.splice(from.cell, 1); if (!r.cells.length) rows.splice(from.row, 1); return k.id; }
-    const [c] = r.cells.splice(from.cell, 1); if (!r.cells.length) rows.splice(from.row, 1);
-    return c.panel ? null : c.id;
+  function preview() {
+    clearTimeout(previewT);
+    previewT = setTimeout(() => {
+      const f = $('frame'); if (!f.contentWindow) return;
+      const extra = {};
+      for (const p of pieces) if (!data.assetsBuilt.has(p.id)) { const m = mediaOf(p.id); if (m) extra[p.id] = { id: p.id, title: p.title, caption: p.caption, media: m, projectId: project.id, inProject: true }; }
+      f.contentWindow.postMessage({ type: 'cs-layout', project: project.id, assets: pieces.map((p) => p.id), layout: toLayout(), extra }, location.origin);
+    }, 80);
   }
-  $('rows').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
-    const act = b.dataset.act, i = +b.dataset.row, r = rows[i], c = r && r.cells[+b.dataset.cell];
-    if (act === 'full') { if (r.cells.length > 1) { const extra = r.cells.splice(1); rows.splice(i + 1, 0, ...extra.map((x) => ({ cells: [x], w: FULL[0], h: FULL[1] }))); } r.w = FULL[0]; r.h = FULL[1]; if (c && c.panel) { c.panel.w = 1047; c.panel.h = 708; } }
-    else if (act === 'pair') { r.w = PAIR[0]; r.h = PAIR[1]; if (r.cells[0].panel) { r.cells[0].panel.w = PAIR[0]; r.cells[0].panel.h = PAIR[1]; } }
-    else if (act === 'up' && i > 0) { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; }
-    else if (act === 'down' && i < rows.length - 1) { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; }
-    else if (act === 'delrow') rows.splice(i, 1);
-    else if (act === 'uncell') { r.cells.splice(+b.dataset.cell, 1); if (!r.cells.length) rows.splice(i, 1); }
-    else if (act === 'unkid') { c.panel.kids.splice(+b.dataset.kid, 1); if (!c.panel.kids.length) { r.cells.splice(+b.dataset.cell, 1); if (!r.cells.length) rows.splice(i, 1); } }
-    else if (act === 'panel') r.cells[+b.dataset.cell] = panelFor(c.id, isPair(r));
-    else if (act === 'unpanel') { if (c.panel.kids.length === 1) r.cells[+b.dataset.cell] = { id: c.panel.kids[0].id }; else return status('A panel with several pieces stays a panel: remove its pieces first', true); }
-    else return;
+  const builtSet = (list) => new Set(list.filter((a) => a.media.type !== 'placeholder').map((a) => a.id));   // what the built page knows (placeholders are hidden there)
+  data.assetsBuilt = builtSet(data.assets);
+  const change = () => { dirty = true; status('Unsaved'); render(); };
+
+  // ---- edits ---------------------------------------------------------------------------
+  $('pieces').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.dataset.i, p = pieces[i], act = b.dataset.act;
+    if (act === 'full') { p.mode = 'full'; p.join = false; }
+    else if (act === 'half') { p.mode = 'half'; p.join = false; }
+    else if (act === 'inset') { p.inset = !p.inset; if (!p.inset) { p.join = false; for (let k = i + 1; k < pieces.length && pieces[k].join; k++) pieces[k].join = false; } }
+    else if (act === 'join') { p.join = !p.join; }
+    else if (act === 'remove') { pieces.splice(i, 1); if (assets[p.id] && assets[p.id].inProject && assets[p.id].projectId === project.id) removed.push(p.id); if (cover === p.id) cover = pieces[0] ? pieces[0].id : null; }
     change();
   });
-  $('rows').addEventListener('input', (e) => {
-    const b = e.target; if (!b.dataset.act) return;
-    const act = b.dataset.act, r = rows[+b.dataset.row], c = r && r.cells[+b.dataset.cell], k = c && c.panel && c.panel.kids[+b.dataset.kid];
-    const v = b.type === 'number' ? +b.value || 0 : b.value;
-    if (act === 'rw') r.w = v; else if (act === 'rh') r.h = v;
-    else if (act === 'bg') { c.panel.bg = v; b.nextElementSibling.value = toHex(v); }
-    else if (act === 'bgpick') { c.panel.bg = v; b.previousElementSibling.value = v; }
-    else if (act === 'pw') c.panel.w = v; else if (act === 'ph') c.panel.h = v; else if (act === 'gap') c.panel.gap = v;
-    else if (act === 'kw') { k.w = v; } else if (act === 'kh') k.h = v; else if (act === 'kbr') k.br = v;
-    dirty = true; status('Unsaved changes'); preview();
+  $('pieces').addEventListener('input', (e) => {
+    const b = e.target; if (!b.dataset.f) return;
+    const i = +b.dataset.i, p = pieces[i];
+    if (b.dataset.f === 'title') p.title = b.value; else if (b.dataset.f === 'caption') p.caption = b.value;
+    else if (b.dataset.f === 'cover') cover = p.id;
+    else if (b.dataset.f === 'bg') { p.bg = b.value; b.nextElementSibling.value = toHex(b.value); }
+    else if (b.dataset.f === 'bgpick') { p.bg = b.value; b.previousElementSibling.value = b.value; }
+    dirty = true; status('Unsaved'); preview();
   });
-  $('tray').addEventListener('click', (e) => { const t = e.target.closest('.thumb'); if (!t) return; rows.push({ cells: [{ id: t.dataset.id }], w: FULL[0], h: FULL[1] }); change(); });
-
-  // ---- drag and drop ---------------------------------------------------------------
-  let drag = null;
-  document.addEventListener('dragstart', (e) => {
-    const t = e.target.closest('.thumb'); if (!t) return;
-    drag = { id: t.dataset.id, from: t.dataset.from, row: +t.dataset.row, cell: +t.dataset.cell, kid: t.dataset.kid != null ? +t.dataset.kid : null };
-    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.dataset.id);
-  });
-  const zone = (el) => el.closest('.kids') || el.closest('.cell.slot') || el.closest('.gap');
-  document.addEventListener('dragover', (e) => { const z = zone(e.target); if (!z || !drag) return; e.preventDefault(); document.querySelectorAll('.over').forEach((x) => x !== z && x.classList.remove('over')); z.classList.add('over'); });
-  document.addEventListener('dragleave', (e) => { const z = zone(e.target); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
-  document.addEventListener('dragend', () => { document.querySelectorAll('.over').forEach((x) => x.classList.remove('over')); drag = null; });
-  document.addEventListener('drop', (e) => {
-    const z = zone(e.target); if (!z || !drag) return; e.preventDefault();
-    const target = z.classList.contains('gap') ? { gap: +z.dataset.gap } : z.classList.contains('kids') ? { kids: true, row: +z.dataset.row, cell: +z.dataset.cell } : { slot: true, row: +z.dataset.row };
-    // the target's row index shifts if the source row empties above it: take the source out first and recount by element identity
-    const rowEls = [...document.querySelectorAll('.row')], targetRow = target.row != null ? rows[target.row] : null, gapAfter = target.gap != null ? rows[target.gap] || null : null;
-    const id = drag.from === 'tray' ? drag.id : removeAt(drag);
-    if (!id) return;
-    if (target.gap != null) { const at = gapAfter ? rows.indexOf(gapAfter) : rows.length; rows.splice(at < 0 ? rows.length : at, 0, { cells: [{ id }], w: FULL[0], h: FULL[1] }); }
-    else if (target.kids) { const c = targetRow && targetRow.cells[target.cell]; if (!c || !c.panel) return render(); c.panel.kids.push(kidFor(id, c.panel.w, c.panel.kids.length ? c.panel.kids[0].w / c.panel.w : .6)); }
-    else if (target.slot) { if (!targetRow) return render(); targetRow.cells.push({ id }); }
-    void rowEls;
+  $('pieces').addEventListener('change', (e) => { if (e.target.dataset.f === 'cover') { cover = pieces[+e.target.dataset.i].id; dirty = true; status('Unsaved'); } });
+  // add a single or a file
+  document.querySelector('.list').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-add]'); if (!c) return;
+    const id = c.dataset.add, a = assets[id];
+    pieces.push({ id, title: a ? a.title : id, caption: a ? a.caption : '', ...byRule(id) });
+    removed = removed.filter((x) => x !== id);
+    if (!cover) cover = id;
     change();
   });
+  // reorder by drag
+  let dragI = null;
+  $('pieces').addEventListener('dragstart', (e) => { const el = e.target.closest('.piece'); if (!el || e.target.tagName === 'INPUT') return e.preventDefault(); dragI = +el.dataset.i; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragI)); });
+  $('pieces').addEventListener('dragover', (e) => { const el = e.target.closest('.piece'); if (!el || dragI == null) return; e.preventDefault(); const after = e.clientY > el.getBoundingClientRect().top + el.offsetHeight / 2; document.querySelectorAll('.piece').forEach((x) => x.classList.remove('over-before', 'over-after')); el.classList.add(after ? 'over-after' : 'over-before'); });
+  $('pieces').addEventListener('drop', (e) => {
+    const el = e.target.closest('.piece'); if (!el || dragI == null) return; e.preventDefault();
+    const to = +el.dataset.i + (el.classList.contains('over-after') ? 1 : 0);
+    const [p] = pieces.splice(dragI, 1); pieces.splice(to > dragI ? to - 1 : to, 0, p); dragI = null; change();
+  });
+  $('pieces').addEventListener('dragend', () => { dragI = null; document.querySelectorAll('.piece').forEach((x) => x.classList.remove('drag', 'over-before', 'over-after')); });
 
-  // ---- project, save, code ---------------------------------------------------------
+  // ---- project, save, code -------------------------------------------------------------
   function load(id) {
     project = projects.find((p) => p.id === id);
-    rows = JSON.parse(JSON.stringify(project.layout || []));
-    dirty = false; status(project.layout ? `${project.layout.length} rows from work.mjs` : 'No layout yet: the page lays this project out by rule');
-    $("frame").src = `/work/${project.slug}?t=${Date.now()}`;
-    $('frame').onload = () => preview();
-    render();
-    history.replaceState(null, '', `#${id}`);
+    const modes = fromLayout(project.layout, project.assets);
+    pieces = project.assets.map((aid, i) => ({ id: aid, title: assets[aid].title, caption: assets[aid].caption, ...modes[i] }));
+    cover = project.cover; removed = []; dirty = false;
+    status(project.layout ? 'Rows from work.mjs' : 'No layout saved: rows by rule');
+    $('frame').src = `/work/${project.slug}?t=${Date.now()}`; $('frame').onload = () => preview();
+    render(); history.replaceState(null, '', `#${id}`);
   }
   $('project').innerHTML = projects.map((p) => `<option value="${p.id}">${esc(p.title)} (${p.assets.length})</option>`).join('');
   $('project').addEventListener('change', (e) => { if (dirty && !confirm('Leave unsaved changes?')) { e.target.value = project.id; return; } load(e.target.value); });
-  $('auto').addEventListener('click', () => { rows = byRule(); change(); });
-  $('clear').addEventListener('click', () => { rows = []; change(); });
   $('code').addEventListener('click', () => { $('codeOut').textContent = code(); $('dlg').showModal(); });
   $('copy').addEventListener('click', () => navigator.clipboard.writeText(code()));
   $('closeDlg').addEventListener('click', () => $('dlg').close());
   $('save').addEventListener('click', async () => {
+    if (!pieces.length) return status('A project needs at least one piece', true);
     status('Saving…');
-    const r = await fetch('/__layout/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: project.id, code: code() }) });
+    const r = await fetch('/__layout/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: project.id, pieces: pieces.map(({ id, title, caption }) => ({ id, title, caption })), cover, layout: code(), removed }) });
     const out = await r.json();
     if (out.error) return status(out.error, true);
-    dirty = false; status('Saved to src/work.mjs and rebuilt');
-    project.layout = JSON.parse(JSON.stringify(rows));
-    $("frame").src = `/work/${project.slug}?t=${Date.now()}`;
+    // start again from what the file now holds
+    const fresh = await (await fetch('/__layout/data')).json();
+    for (const k of Object.keys(assets)) delete assets[k]; for (const a of fresh.assets) assets[a.id] = a;
+    data.assets = fresh.assets; data.assetsBuilt = builtSet(fresh.assets);
+    projects.splice(0, projects.length, ...fresh.projects); unused = fresh.unused;
+    load(project.id);
+    status(`Saved${out.mediaNote ? `. ${out.mediaNote}` : ''}`, !!out.mediaNote);
   });
   addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
-
-  // the preview is the desktop page (1280 wide) scaled down to the column, never the phone layout
   const fit = () => { const box = $('frame').parentElement, s = box.clientWidth / 1280; $('frame').style.transform = `scale(${s})`; $('frame').style.height = `${box.clientHeight / s}px`; };
   new ResizeObserver(fit).observe($('frame').parentElement); fit();
 
   const first = projects.find((p) => p.id === location.hash.slice(1)) || projects[0];
-  $('project').value = first.id;
-  load(first.id);
+  $('project').value = first.id; load(first.id);
+  window.__tool = { toLayout, get project() { return project; }, get pieces() { return pieces; } };   // for tests
 })();
 </script>
 </body>

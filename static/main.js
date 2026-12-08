@@ -1395,6 +1395,8 @@
     addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'cs-layout' || !cur || e.data.project !== cur.project) return;
       const p = projectById[cur.project];
+      for (const [id, a] of Object.entries(e.data.extra || {})) if (!assets[id]) assets[id] = a;   // pieces the built page does not have yet (new files, placeholders)
+      if (e.data.assets) p.assets = e.data.assets.filter((id) => assets[id]);
       p.layout = e.data.layout && e.data.layout.length ? e.data.layout : null;
       const y = scroll.scrollTop; build(p); scroll.scrollTop = y; cur.n = -1; track();
     });
