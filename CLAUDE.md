@@ -128,19 +128,21 @@ router.
 
 ### Layout tool
 `npm run dev`, then http://localhost:3000/__layout (scripts/layout-tool.html, served by
-scripts/serve.mjs, never built into dist/; reads and writes through scripts/layout-store.mjs).
-One list per project: its pieces in order (drag to reorder, title, caption, cover, remove:
-a removed piece becomes a single with the project's client, year and disciplines), and
-for each piece four icons: Full (a row of its own), Half (two share a row), Inset (sits
-contained on a colour, with a colour field) and Join (same panel as the piece above, for
-the Pixel-style phone rows). Singles and media files nothing refers to can be added from
-the drawers below the list. The preview is the real page (it re-lays itself out on a
-`cs-layout` postMessage). Save rewrites that project's `assets`, `cover` and `layout` in
-work.mjs, moves singles in or out, runs media.mjs for new files, and rebuilds. Sizes in a
-saved layout are kept when a piece's mode is unchanged; new insets get v1's shares (phones
-41% of the panel, wide pieces 75% or 60%, the rest 55% or 45%). Colours matching a constant
-(DARK, GOTCHA, GREY, TEAL, DJ) come out as that constant. Pieces are one line each in
-`assets` and `singles` because the store parses those lines: keep them that way.
+scripts/serve.mjs, never built into dist/). Three columns. Left: the project's pieces in
+page order (title, caption, cover, remove; drawers add singles or unused media files).
+Middle: the board, the page's rows drawn at their real ratios. Click a piece for its
+controls (Full, Half, Inset with a colour, Join, inset size and radius, crop for a full
+row, cover, remove; F/H/I/J keys). Drag a piece: into the gap between rows for a row of
+its own, onto the left or right half of a plain piece to pair them, onto an empty half to
+fill it, onto a colour panel to join it. Drag an inset's corner for its size, a full
+row's bottom edge for its crop (snaps to 16:9, 3:2, 4:3, 1:1, 4:5, 9:16 and back to the
+piece's own ratio). Right: the real page, live (the page re-lays itself out on a
+`cs-layout` postMessage; the Page button hides it). "Save to work.mjs" rewrites that
+project's assets, cover and `layout: [...]`, runs scripts/media.mjs for new files and
+rebuilds dist; "Code" shows the same text. The tool is a sequence model: a project's
+`assets` order is its row order, so keep them in step by hand too. Sizes from the file
+are kept until a piece is touched (v1's kid heights are design sizes, not media ratios).
+A full plain piece keeps its own ratio unless the row says `crop` (`F(id, w, h, true)`).
 
 ## Deployment
 Production = `main` = nooneswatching.me. v3 work lives on a dev branch; the project's
