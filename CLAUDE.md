@@ -126,6 +126,16 @@ returns, zooming the canvas back around the tile it came from. Chrome never auto
 the page. The lightbox code is untouched, so the two can be compared by flipping the
 router.
 
+### Layout tool
+`npm run dev`, then http://localhost:3000/__layout (scripts/layout-tool.html, served by
+scripts/serve.mjs, never built into dist/). Pick a project, drag its pieces into full rows,
+pairs or colour panels (bg, panel size, each kid's size and radius), preview in the real
+page beside it (the page re-lays itself out on a `cs-layout` postMessage), then "Save to
+work.mjs" writes the `layout: [...]` into that project (replacing one that is there) and
+rebuilds. "Rows by rule" starts from the page's automatic rows; "Show code" gives the
+same text to paste by hand. Sizes are v1 design sizes and only set ratios; colours that
+match a constant (DARK, GOTCHA, GREY, TEAL, DJ) come out as that constant.
+
 ## Deployment
 Production = `main` = nooneswatching.me. v3 work lives on a dev branch; the project's
 `*.vercel.app` domain should be assigned to that branch in Vercel. Never push or merge

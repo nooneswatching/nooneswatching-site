@@ -1390,6 +1390,14 @@
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     });
     addEventListener('resize', () => { strip.classList.toggle('is-scrollable', thumbs.scrollWidth > thumbs.clientWidth + 1); if (cur) { cur.n = -1; track(); } });
+    // the layout tool (scripts/layout-tool.html, dev only) previews in this page: it posts a
+    // project's rows and the page lays them out again in place
+    addEventListener('message', (e) => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'cs-layout' || !cur || e.data.project !== cur.project) return;
+      const p = projectById[cur.project];
+      p.layout = e.data.layout && e.data.layout.length ? e.data.layout : null;
+      const y = scroll.scrollTop; build(p); scroll.scrollTop = y; cur.n = -1; track();
+    });
 
     return { open, close, isOpen, step };
   })();

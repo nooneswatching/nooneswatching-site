@@ -1,11 +1,13 @@
 // Zero-dependency local server for ./dist with Vercel-style clean URLs.
 //   node scripts/serve.mjs [port]
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFile } from 'node:child_process';
 
 const ROOT = fileURLToPath(new URL('../dist/', import.meta.url)); // fileURLToPath: the folder path may contain spaces
+const SRC = fileURLToPath(new URL('../', import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 3000);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -30,8 +32,47 @@ async function resolve(urlPath) {
   return null;
 }
 
+// ---- /__layout: the case study layout tool (dev only, scripts/layout-tool.html) --------
+// GET /__layout        the tool
+// GET /__layout/data   the catalogue as the site sees it (work.mjs re-imported each time)
+// POST /__layout/save  { project, code }: writes `layout: [...]` into that project in
+//                      src/work.mjs (replacing one that is there) and rebuilds dist/
+const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+async function layoutData() {
+  const work = await import(`${pathToFileURL(join(SRC, 'src/work.mjs')).href}?t=${Date.now()}`);
+  const manifest = JSON.parse(await readFile(join(SRC, 'src/media-manifest.json'), 'utf8'));
+  return work.buildCatalogue(manifest);
+}
+async function saveLayout(projectId, code) {
+  const file = join(SRC, 'src/work.mjs');
+  const lines = (await readFile(file, 'utf8')).split('\n');
+  const at = lines.findIndex((l) => new RegExp(`^    id: '${projectId}'[,\\s]`).test(l));
+  if (at < 0) throw new Error(`no project with id ${projectId} in src/work.mjs`);
+  let end = lines.findIndex((l, i) => i > at && l === '  },'); if (end < 0) end = lines.length;   // the project's closing brace
+  const body = code.trimEnd().split('\n').map((l) => `    ${l}`);
+  const open = lines.findIndex((l, i) => i > at && i < end && l.startsWith('    layout: ['));
+  if (open >= 0) {
+    const close = lines.findIndex((l, i) => i > open && i < end && l === '    ],');
+    if (close < 0) throw new Error('found layout: [ without its closing ],');
+    lines.splice(open, close - open + 1, ...body);
+  } else {
+    const cover = lines.findIndex((l, i) => i > at && i < end && l.startsWith('    cover: '));
+    if (cover < 0) throw new Error(`project ${projectId} has no cover line to insert after`);
+    lines.splice(cover + 1, 0, ...body);
+  }
+  await writeFile(file, lines.join('\n'));
+  await new Promise((ok, no) => execFile(process.execPath, ['build.mjs'], { cwd: SRC }, (err, out, errOut) => (err ? no(new Error(errOut || err.message)) : ok(out))));
+}
+
 createServer(async (req, res) => {
   let path = new URL(req.url, 'http://x').pathname;
+  if (path === '/__layout') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(await readFile(join(SRC, 'scripts/layout-tool.html'))); }
+  if (path === '/__layout/data') { try { return json(res, 200, await layoutData()); } catch (e) { return json(res, 500, { error: e.message }); } }
+  if (req.method === 'POST' && path === '/__layout/save') {
+    let b = ''; req.on('data', (c) => { b += c; });
+    req.on('end', async () => { try { const { project, code } = JSON.parse(b); await saveLayout(project, code); console.log(`[layout] saved ${project}, rebuilt`); json(res, 200, { ok: true }); } catch (e) { console.error(`[layout] ${e.message}`); json(res, 500, { error: e.message }); } });
+    return;
+  }
   // ?bench in main.js posts frame-time results here; they show up in this server's log
   if (req.method === 'POST' && path === '/__bench') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { console.log(`[bench] ${b}`); res.writeHead(204); res.end(); }); return; }
   if (REDIRECTS[path]) { res.writeHead(308, { Location: REDIRECTS[path] }); return res.end(); }

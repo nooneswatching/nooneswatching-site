@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case study layouts · NO/ONES/WATCHING</title>
+<style>
+  /* Dev tool, served by scripts/serve.mjs at /__layout. Arrange a project's pieces into the
+     rows of its case study page (full, pairs, colour panels), preview in the real page and
+     write the result into src/work.mjs. */
+  :root { color-scheme: dark; --bg: #0b0b0c; --panel: #151517; --line: rgba(255,255,255,.08); --ink: #fff; --ink2: rgba(255,255,255,.5); --ink3: rgba(255,255,255,.3); --acc: #8ab4ff; --r: 10px; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, "PP Neue Montreal", Inter, system-ui, sans-serif; display: grid; grid-template-rows: 48px 1fr; overflow: hidden; }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.14); }
+  button.primary { background: var(--ink); color: #111; border-color: transparent; }
+  button.primary:hover { background: #ddd; }
+  button.sm { padding: 2px 7px; font-size: 12px; border-radius: 6px; }
+  button.quiet { background: none; border-color: transparent; color: var(--ink2); }
+  button.quiet:hover { color: var(--ink); background: rgba(255,255,255,.08); }
+  button.on { background: var(--ink); color: #111; }
+  select, input[type=text], input[type=number] { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; }
+  input[type=number] { width: 64px; }
+  input[type=color] { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .top .grow { flex: 1; }
+  .top .status { color: var(--ink2); font-size: 12px; }
+  .top .status.err { color: #ff8a8a; }
+  .main { display: grid; grid-template-columns: 180px minmax(380px, 1fr) minmax(0, 48%); min-height: 0; }
+  .tray, .editor, .preview { min-height: 0; overflow: auto; }
+  .tray { border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .tray h2, .editor h2 { font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); margin: 0 0 4px; }
+  .thumb { position: relative; border-radius: 6px; overflow: hidden; background: #222; cursor: grab; border: 1px solid var(--line); }
+  .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .thumb .n { position: absolute; left: 4px; top: 4px; font-size: 10px; background: rgba(0,0,0,.6); border-radius: 4px; padding: 1px 5px; }
+  .thumb .t { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: 10px; background: linear-gradient(transparent, rgba(0,0,0,.7)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tray .thumb { height: 72px; }
+  .tray .thumb.ph { display: grid; place-items: center; color: var(--ink2); font-size: 11px; }
+  .tray .empty { color: var(--ink3); font-size: 12px; padding: 8px 0; }
+  .editor { padding: 12px 16px 80px; border-right: 1px solid var(--line); }
+  .rows { display: flex; flex-direction: column; }
+  .gap { height: 14px; margin: 2px 0; border-radius: 4px; transition: background .12s, height .12s; }
+  .gap.over { background: rgba(138,180,255,.35); height: 28px; }
+  .row { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
+  .row.over { border-color: var(--acc); }
+  .row__bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .row__bar .idx { color: var(--ink2); width: 22px; font-variant-numeric: tabular-nums; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: none; }
+  .seg button.on { background: var(--ink); color: #111; }
+  .row__ratio { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); }
+  .row__ratio input { width: 56px; }
+  .row__cells { display: grid; gap: 8px; }
+  .row--pair .row__cells { grid-template-columns: 1fr 1fr; }
+  .cell { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; min-height: 90px; display: flex; flex-direction: column; gap: 6px; }
+  .cell.slot { align-items: center; justify-content: center; color: var(--ink3); cursor: default; }
+  .cell.over, .kids.over { border-color: var(--acc); background: rgba(138,180,255,.08); }
+  .cell .thumb { height: 110px; }
+  .cell__bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cell__bar .f { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); }
+  .cell__bar input[type=text] { width: 120px; }
+  .cell__bar .sp { flex: 1; }
+  .kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; padding: 6px; border: 1px dashed var(--line); border-radius: 6px; min-height: 40px; }
+  .kid { display: flex; flex-direction: column; gap: 4px; }
+  .kid .thumb { height: 70px; }
+  .kid .f { display: flex; gap: 3px; align-items: center; font-size: 11px; color: var(--ink2); }
+  .kid .f input { width: 46px; padding: 2px 4px; font-size: 11px; }
+  .kids .hint { grid-column: 1 / -1; color: var(--ink3); font-size: 11px; text-align: center; align-self: center; }
+  .preview { position: relative; background: #000; overflow: hidden; }
+  .preview iframe { width: 1280px; height: 100%; border: 0; display: block; transform-origin: 0 0; }   /* a desktop-width page, scaled to fit (sized by script) */
+  .preview .note { position: absolute; left: 10px; bottom: 10px; font-size: 11px; color: var(--ink2); background: rgba(0,0,0,.6); padding: 3px 8px; border-radius: 6px; pointer-events: none; }
+  .help { color: var(--ink3); font-size: 12px; margin: 10px 0 14px; }
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; width: min(720px, 90vw); }
+  dialog pre { font: 11px/1.5 ui-monospace, Menlo, monospace; white-space: pre; overflow: auto; max-height: 60vh; background: #000; padding: 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <strong>Case study layouts</strong>
+  <select id="project"></select>
+  <button id="auto" title="Lay every piece out by the page's rule, as a starting point">Rows by rule</button>
+  <button id="clear" title="Empty the rows; every piece goes back to the tray">Clear</button>
+  <span class="grow"></span>
+  <span class="status" id="status"></span>
+  <button id="code">Show code</button>
+  <button id="save" class="primary">Save to work.mjs</button>
+</div>
+<div class="main">
+  <aside class="tray">
+    <h2>Not placed</h2>
+    <div id="tray"></div>
+  </aside>
+  <section class="editor">
+    <p class="help">Drag a piece from the tray into a gap for a full row, into a pair's empty half, or onto a panel to add it there. Click a piece in the tray to add it as a full row. Sizes are design sizes (1047 wide, pairs 519) and only set ratios.</p>
+    <div class="rows" id="rows"></div>
+  </section>
+  <section class="preview">
+    <iframe id="frame" title="Preview"></iframe>
+    <div class="note">Live preview in the real page. Saved rows survive a reload; unsaved ones do not.</div>
+  </section>
+</div>
+<dialog id="dlg"><p style="margin:0 0 8px;color:var(--ink2)">Paste into the project in src/work.mjs (Save does this for you).</p><pre id="codeOut"></pre><p style="margin:10px 0 0;text-align:right"><button id="copy">Copy</button> <button id="closeDlg">Close</button></p></dialog>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const data = await (await fetch('/__layout/data')).json();
+  const assets = Object.fromEntries(data.assets.map((a) => [a.id, a]));
+  const projects = data.projects;
+  const COLOURS = { '#1e1e1e': 'DARK', '#e3e8e8': 'GOTCHA', 'rgb(188, 187, 187)': 'GREY', 'rgb(62, 81, 81)': 'TEAL', 'rgb(240, 240, 240)': 'DJ' };
+  const FULL = [1047, 589], PAIR = [519, 520];
+
+  let project = null, rows = [], dirty = false;
+  const status = (t, err = false) => { $('status').textContent = t; $('status').className = 'status' + (err ? ' err' : ''); };
+  const ratio = (id) => { const m = assets[id].media; return (m.width || 1600) / (m.height || 1200); };
+  const placed = () => new Set(rows.flatMap((r) => r.cells.flatMap((c) => (c.panel ? c.panel.kids.map((k) => k.id) : [c.id]))));
+  const unplaced = () => project.assets.filter((id) => !placed().has(id));
+  const nOf = (id) => project.assets.indexOf(id) + 1;
+  const isPair = (r) => r.cells.length > 1 || r.w < 1000;
+  const kidFor = (id, pw, share) => { const w = Math.round(pw * share); return { id, w, h: Math.round(w / ratio(id)), br: 8 }; };
+  const panelFor = (id, pair) => { const [w, h] = pair ? PAIR : [1047, 708]; return { panel: { bg: '#1e1e1e', w, h, kids: [kidFor(id, w, pair ? .6 : .75)], gap: 0 } }; };
+
+  // ---- the page's rule, as a starting point --------------------------------------
+  function byRule() {
+    const items = project.assets.map((id) => { const m = assets[id].media, w = m.width || 1600, h = m.height || 1200, r = w / h; const small = Math.max(w, h) <= 1200; return { id, r, full: r >= 1.5 && !small, panel: small || r < .8 || !!m.bg || r < .85 || r > 1.2 }; });
+    const out = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.full) { out.push({ cells: [{ id: it.id }], w: FULL[0], h: FULL[1] }); continue; }
+      const pair = [it]; if (items[i + 1] && !items[i + 1].full) pair.push(items[++i]);
+      out.push({ cells: pair.map((x) => (x.panel ? panelFor(x.id, true) : { id: x.id })), w: PAIR[0], h: PAIR[1] });
+    }
+    return out;
+  }
+
+  // ---- code out --------------------------------------------------------------------
+  const colour = (c) => (COLOURS[c] ? COLOURS[c] : `'${c}'`);
+  const cellCode = (c) => (c.panel ? `P(${colour(c.panel.bg)}, ${c.panel.w}, ${c.panel.h}, [${c.panel.kids.map((k) => `K('${k.id}', ${k.w}, ${k.h}${k.br ? `, ${k.br}` : ''})`).join(', ')}]${c.panel.gap ? `, ${c.panel.gap}` : ''})` : `'${c.id}'`);
+  function code() {
+    const lines = rows.map((r) => {
+      if (!isPair(r)) { const c = cellCode(r.cells[0]); return r.cells[0].panel || r.w !== FULL[0] || r.h !== FULL[1] ? `F(${c}, ${r.w}, ${r.h})` : `F(${c})`; }
+      const cells = r.cells.map(cellCode); if (cells.length === 1) cells.push('null');
+      return `R(${cells.join(', ')}${r.w !== PAIR[0] || r.h !== PAIR[1] || cells[1] === 'null' ? `, ${r.w}, ${r.h}` : ''})`;
+    });
+    return `layout: [\n${lines.map((l) => `  ${l},`).join('\n')}\n],`;
+  }
+
+  // ---- render ----------------------------------------------------------------------
+  const thumb = (id, extra = '') => { const a = assets[id], m = a.media; return `<div class="thumb${m.thumb ? '' : ' ph'}" draggable="true" data-id="${id}" ${extra}>${m.thumb ? `<img src="${m.thumb}" alt="" draggable="false">` : esc(a.title)}<span class="n">${nOf(id)}</span><span class="t">${esc(a.title)}</span></div>`; };
+  function render() {
+    $('tray').innerHTML = unplaced().map((id) => thumb(id, 'data-from="tray"')).join('') || '<p class="empty">Every piece is placed.</p>';
+    const rowsEl = $('rows');
+    rowsEl.innerHTML = rows.map((r, i) => {
+      const pair = isPair(r);
+      const cells = r.cells.map((c, ci) => {
+        const at = `data-row="${i}" data-cell="${ci}"`;
+        if (c.panel) {
+          const p = c.panel;
+          return `<div class="cell cell--panel" ${at}>
+            <div class="cell__bar"><button class="sm on" data-act="unpanel" ${at}>Panel</button>
+              <span class="f">bg <input type="text" value="${esc(p.bg)}" data-act="bg" ${at}><input type="color" value="${toHex(p.bg)}" data-act="bgpick" ${at}></span>
+              <span class="f">size <input type="number" value="${p.w}" data-act="pw" ${at}>×<input type="number" value="${p.h}" data-act="ph" ${at}></span>
+              <span class="f">gap <input type="number" value="${p.gap}" data-act="gap" ${at}></span></div>
+            <div class="kids" ${at}>${p.kids.map((k, ki) => `<div class="kid">${thumb(k.id, `data-from="kid" ${at} data-kid="${ki}"`)}<div class="f">w <input type="number" value="${k.w}" data-act="kw" ${at} data-kid="${ki}"> h <input type="number" value="${k.h}" data-act="kh" ${at} data-kid="${ki}"> r <input type="number" value="${k.br}" data-act="kbr" ${at} data-kid="${ki}"><button class="sm quiet" data-act="unkid" ${at} data-kid="${ki}" title="Back to the tray">✕</button></div></div>`).join('')}<span class="hint">drop a piece here to add it to the panel</span></div>
+          </div>`;
+        }
+        return `<div class="cell" ${at}>${thumb(c.id, `data-from="cell" ${at}`)}<div class="cell__bar"><button class="sm" data-act="panel" ${at}>Panel</button><span class="f">${pair ? 'row ratio' : 'own ratio'}</span><span class="sp"></span><button class="sm quiet" data-act="uncell" ${at} title="Back to the tray">✕</button></div></div>`;
+      });
+      if (pair && r.cells.length === 1) cells.push(`<div class="cell slot" data-row="${i}" data-cell="1">drop a piece to pair</div>`);
+      return `<div class="gap" data-gap="${i}"></div><div class="row row--${pair ? 'pair' : 'full'}" data-row="${i}">
+        <div class="row__bar"><span class="idx">${i + 1}</span>
+          <span class="seg"><button class="${pair ? '' : 'on'}" data-act="full" data-row="${i}">Full</button><button class="${pair ? 'on' : ''}" data-act="pair" data-row="${i}">Pair</button></span>
+          <span class="row__ratio">${pair || r.cells[0].panel ? '' : 'natural ratio'}${pair ? `cells <input type="number" value="${r.w}" data-act="rw" data-row="${i}">×<input type="number" value="${r.h}" data-act="rh" data-row="${i}">` : ''}</span>
+          <span class="grow" style="flex:1"></span>
+          <button class="sm quiet" data-act="up" data-row="${i}">↑</button><button class="sm quiet" data-act="down" data-row="${i}">↓</button><button class="sm quiet" data-act="delrow" data-row="${i}" title="Remove the row; its pieces go back to the tray">✕</button></div>
+        <div class="row__cells">${cells.join('')}</div></div>`;
+    }).join('') + `<div class="gap" data-gap="${rows.length}"></div>`;
+    preview();
+  }
+  function toHex(c) { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c); if (m) return '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join(''); return /^#[0-9a-f]{6}$/i.test(c) ? c : '#1e1e1e'; }
+  let previewT = 0;
+  function preview() { clearTimeout(previewT); previewT = setTimeout(() => { const f = $('frame'); if (f.contentWindow) f.contentWindow.postMessage({ type: 'cs-layout', project: project.id, layout: rows }, location.origin); }, 80); }
+  const change = () => { dirty = true; status('Unsaved changes'); render(); };
+
+  // ---- edits -----------------------------------------------------------------------
+  function removeAt(from) {
+    // takes a piece out of wherever it sits; returns its id
+    const r = rows[from.row]; if (!r) return null;
+    if (from.kid != null) { const c = r.cells[from.cell]; const [k] = c.panel.kids.splice(from.kid, 1); if (!c.panel.kids.length) r.cells.splice(from.cell, 1); if (!r.cells.length) rows.splice(from.row, 1); return k.id; }
+    const [c] = r.cells.splice(from.cell, 1); if (!r.cells.length) rows.splice(from.row, 1);
+    return c.panel ? null : c.id;
+  }
+  $('rows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
+    const act = b.dataset.act, i = +b.dataset.row, r = rows[i], c = r && r.cells[+b.dataset.cell];
+    if (act === 'full') { if (r.cells.length > 1) { const extra = r.cells.splice(1); rows.splice(i + 1, 0, ...extra.map((x) => ({ cells: [x], w: FULL[0], h: FULL[1] }))); } r.w = FULL[0]; r.h = FULL[1]; if (c && c.panel) { c.panel.w = 1047; c.panel.h = 708; } }
+    else if (act === 'pair') { r.w = PAIR[0]; r.h = PAIR[1]; if (r.cells[0].panel) { r.cells[0].panel.w = PAIR[0]; r.cells[0].panel.h = PAIR[1]; } }
+    else if (act === 'up' && i > 0) { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; }
+    else if (act === 'down' && i < rows.length - 1) { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; }
+    else if (act === 'delrow') rows.splice(i, 1);
+    else if (act === 'uncell') { r.cells.splice(+b.dataset.cell, 1); if (!r.cells.length) rows.splice(i, 1); }
+    else if (act === 'unkid') { c.panel.kids.splice(+b.dataset.kid, 1); if (!c.panel.kids.length) { r.cells.splice(+b.dataset.cell, 1); if (!r.cells.length) rows.splice(i, 1); } }
+    else if (act === 'panel') r.cells[+b.dataset.cell] = panelFor(c.id, isPair(r));
+    else if (act === 'unpanel') { if (c.panel.kids.length === 1) r.cells[+b.dataset.cell] = { id: c.panel.kids[0].id }; else return status('A panel with several pieces stays a panel: remove its pieces first', true); }
+    else return;
+    change();
+  });
+  $('rows').addEventListener('input', (e) => {
+    const b = e.target; if (!b.dataset.act) return;
+    const act = b.dataset.act, r = rows[+b.dataset.row], c = r && r.cells[+b.dataset.cell], k = c && c.panel && c.panel.kids[+b.dataset.kid];
+    const v = b.type === 'number' ? +b.value || 0 : b.value;
+    if (act === 'rw') r.w = v; else if (act === 'rh') r.h = v;
+    else if (act === 'bg') { c.panel.bg = v; b.nextElementSibling.value = toHex(v); }
+    else if (act === 'bgpick') { c.panel.bg = v; b.previousElementSibling.value = v; }
+    else if (act === 'pw') c.panel.w = v; else if (act === 'ph') c.panel.h = v; else if (act === 'gap') c.panel.gap = v;
+    else if (act === 'kw') { k.w = v; } else if (act === 'kh') k.h = v; else if (act === 'kbr') k.br = v;
+    dirty = true; status('Unsaved changes'); preview();
+  });
+  $('tray').addEventListener('click', (e) => { const t = e.target.closest('.thumb'); if (!t) return; rows.push({ cells: [{ id: t.dataset.id }], w: FULL[0], h: FULL[1] }); change(); });
+
+  // ---- drag and drop ---------------------------------------------------------------
+  let drag = null;
+  document.addEventListener('dragstart', (e) => {
+    const t = e.target.closest('.thumb'); if (!t) return;
+    drag = { id: t.dataset.id, from: t.dataset.from, row: +t.dataset.row, cell: +t.dataset.cell, kid: t.dataset.kid != null ? +t.dataset.kid : null };
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.dataset.id);
+  });
+  const zone = (el) => el.closest('.kids') || el.closest('.cell.slot') || el.closest('.gap');
+  document.addEventListener('dragover', (e) => { const z = zone(e.target); if (!z || !drag) return; e.preventDefault(); document.querySelectorAll('.over').forEach((x) => x !== z && x.classList.remove('over')); z.classList.add('over'); });
+  document.addEventListener('dragleave', (e) => { const z = zone(e.target); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+  document.addEventListener('dragend', () => { document.querySelectorAll('.over').forEach((x) => x.classList.remove('over')); drag = null; });
+  document.addEventListener('drop', (e) => {
+    const z = zone(e.target); if (!z || !drag) return; e.preventDefault();
+    const target = z.classList.contains('gap') ? { gap: +z.dataset.gap } : z.classList.contains('kids') ? { kids: true, row: +z.dataset.row, cell: +z.dataset.cell } : { slot: true, row: +z.dataset.row };
+    // the target's row index shifts if the source row empties above it: take the source out first and recount by element identity
+    const rowEls = [...document.querySelectorAll('.row')], targetRow = target.row != null ? rows[target.row] : null, gapAfter = target.gap != null ? rows[target.gap] || null : null;
+    const id = drag.from === 'tray' ? drag.id : removeAt(drag);
+    if (!id) return;
+    if (target.gap != null) { const at = gapAfter ? rows.indexOf(gapAfter) : rows.length; rows.splice(at < 0 ? rows.length : at, 0, { cells: [{ id }], w: FULL[0], h: FULL[1] }); }
+    else if (target.kids) { const c = targetRow && targetRow.cells[target.cell]; if (!c || !c.panel) return render(); c.panel.kids.push(kidFor(id, c.panel.w, c.panel.kids.length ? c.panel.kids[0].w / c.panel.w : .6)); }
+    else if (target.slot) { if (!targetRow) return render(); targetRow.cells.push({ id }); }
+    void rowEls;
+    change();
+  });
+
+  // ---- project, save, code ---------------------------------------------------------
+  function load(id) {
+    project = projects.find((p) => p.id === id);
+    rows = JSON.parse(JSON.stringify(project.layout || []));
+    dirty = false; status(project.layout ? `${project.layout.length} rows from work.mjs` : 'No layout yet: the page lays this project out by rule');
+    $("frame").src = `/work/${project.slug}?t=${Date.now()}`;
+    $('frame').onload = () => preview();
+    render();
+    history.replaceState(null, '', `#${id}`);
+  }
+  $('project').innerHTML = projects.map((p) => `<option value="${p.id}">${esc(p.title)} (${p.assets.length})</option>`).join('');
+  $('project').addEventListener('change', (e) => { if (dirty && !confirm('Leave unsaved changes?')) { e.target.value = project.id; return; } load(e.target.value); });
+  $('auto').addEventListener('click', () => { rows = byRule(); change(); });
+  $('clear').addEventListener('click', () => { rows = []; change(); });
+  $('code').addEventListener('click', () => { $('codeOut').textContent = code(); $('dlg').showModal(); });
+  $('copy').addEventListener('click', () => navigator.clipboard.writeText(code()));
+  $('closeDlg').addEventListener('click', () => $('dlg').close());
+  $('save').addEventListener('click', async () => {
+    status('Saving…');
+    const r = await fetch('/__layout/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: project.id, code: code() }) });
+    const out = await r.json();
+    if (out.error) return status(out.error, true);
+    dirty = false; status('Saved to src/work.mjs and rebuilt');
+    project.layout = JSON.parse(JSON.stringify(rows));
+    $("frame").src = `/work/${project.slug}?t=${Date.now()}`;
+  });
+  addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+  // the preview is the desktop page (1280 wide) scaled down to the column, never the phone layout
+  const fit = () => { const box = $('frame').parentElement, s = box.clientWidth / 1280; $('frame').style.transform = `scale(${s})`; $('frame').style.height = `${box.clientHeight / s}px`; };
+  new ResizeObserver(fit).observe($('frame').parentElement); fit();
+
+  const first = projects.find((p) => p.id === location.hash.slice(1)) || projects[0];
+  $('project').value = first.id;
+  load(first.id);
+})();
+</script>
+</body>
+</html>
