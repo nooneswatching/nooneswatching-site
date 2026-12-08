@@ -98,7 +98,7 @@ in `dist/` with its own title/OG tags; main.js reads `location` on boot.
   colour inside the group or they vanish into it. The All work button's glass is a
   pseudo-element so hover can scale the background alone.
 
-## Case study pages (this branch only: `claude/peaceful-gates-agmd74`, compare against `dev`)
+## Case study pages (this branch only: `claude/case-study-pages-179674026511221`, compare against `dev`)
 An experiment after benbarry.com: a tile that belongs to a project no longer opens the
 slider but a scrolling case study page over the blurred, zoomed canvas (`#cs`, built by
 `caseStudy()` in build.mjs, `cs` module and `openPiece()` router in main.js, `.cs__*` in
